@@ -250,9 +250,9 @@ function light(part: G, everything: MeshBVH, fires: Fire[], moonPower: number) {
     }
     warm = warm / (1 + warm * 0.42); // bright spots roll off instead of burning out
     colour.set([
-      0.028 + sky * 0.2 + moon * 0.36 + warm * 0.95,
-      0.028 + sky * 0.23 + moon * 0.44 + warm * 0.5,
-      0.05 + sky * 0.45 + moon * 0.74 + warm * 0.17,
+      0.022 + sky * 0.17 + moon * 0.29 + warm * 0.95,
+      0.036 + sky * 0.29 + moon * 0.5 + warm * 0.55,
+      0.048 + sky * 0.4 + moon * 0.68 + warm * 0.15,
     ], i * 3);
     // Stone is wrapped from whichever side the surface faces.
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(up.x), ay = Math.abs(up.y), az = Math.abs(up.z);

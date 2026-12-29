@@ -16,9 +16,9 @@ export const glowTexture = () =>
   sheet(128, 128, (ctx) => {
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, "rgba(255,190,110,1)");
-    g.addColorStop(0.18, "rgba(255,150,64,.5)");
-    g.addColorStop(0.5, "rgba(255,110,40,.13)");
-    g.addColorStop(1, "rgba(255,90,20,0)");
+    g.addColorStop(0.18, "rgba(255,170,80,.5)");
+    g.addColorStop(0.5, "rgba(255,150,64,.13)");
+    g.addColorStop(1, "rgba(255,140,50,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
   });
@@ -86,8 +86,8 @@ export const pavingTexture = () =>
         const side = Math.min(x, w - x) / w;
         const i = (y * w + x) * 4;
         img.data[i] = 232 * v;
-        img.data[i + 1] = 214 * v;
-        img.data[i + 2] = 192 * v;
+        img.data[i + 1] = 220 * v;
+        img.data[i + 2] = 197 * v;
         img.data[i + 3] = 255 * Math.min(1, Math.max(0, (side - 0.012 - 0.05 * hash(Math.floor(y / 9), x < w / 2 ? 1 : 2)) * 26));
       }
     ctx.putImageData(img, 0, 0);
@@ -95,7 +95,7 @@ export const pavingTexture = () =>
 
 export const groundTexture = () =>
   sheet(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = "#8f8a80";
+    ctx.fillStyle = "#86897a";
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 15000; i++) {
       const x = hash(i, 1) * w, y = hash(i, 2) * h, v = hash(i, 3);
@@ -127,7 +127,7 @@ export const glimpseTexture = () =>
     sun.addColorStop(1, "rgba(255,214,140,0)");
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "rgba(150,128,146,.75)";
+    ctx.fillStyle = "rgba(112,136,132,.75)";
     ctx.beginPath();
     ctx.moveTo(0, h * 0.62);
     for (let x = 0; x <= w; x += 4) ctx.lineTo(x, h * (0.6 - 0.07 * Math.abs(Math.sin(x * 0.021 + 1)) - 0.014 * Math.sin(x * 0.13)));
@@ -152,24 +152,24 @@ export const mistTexture = () =>
     for (let i = 0; i < 26; i++) {
       const x = 40 + hash(i, 60) * (w - 80), y = h * 0.5 + (hash(i, 61) - 0.5) * 16, r = 14 + hash(i, 62) * 22;
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(190,180,220,.16)");
-      g.addColorStop(1, "rgba(190,180,220,0)");
+      g.addColorStop(0, "rgba(170,200,200,.16)");
+      g.addColorStop(1, "rgba(170,200,200,0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
   });
 
-/** Night overhead, the last light of dusk behind Athens. */
+/** Night overhead, the last light of dusk behind Athens. The sand-green step keeps blue and gold from mixing into mauve. */
 export const skyTexture = () =>
   sheet(16, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#090c26");
-    g.addColorStop(0.26, "#13163c");
-    g.addColorStop(0.4, "#2f2a58");
-    g.addColorStop(0.46, "#64456a");
-    g.addColorStop(0.495, "#c47a58");
-    g.addColorStop(0.53, "#5e4a68");
-    g.addColorStop(1, "#2c2648");
+    g.addColorStop(0, "#06131f");
+    g.addColorStop(0.26, "#0c2435");
+    g.addColorStop(0.4, "#1d485a");
+    g.addColorStop(0.46, "#87866c");
+    g.addColorStop(0.495, "#e3a75c");
+    g.addColorStop(0.53, "#46665f");
+    g.addColorStop(1, "#173a40");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });

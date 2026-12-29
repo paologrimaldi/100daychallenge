@@ -19,11 +19,11 @@ function bake(geometry: THREE.BufferGeometry, { base, warm, grain = 0.12 }: Ligh
     const moon = Math.max(0, n.dot(MOON)) * 1.15;
     const sky = 0.32 + 0.24 * n.y;
     const speck = 1 - grain + grain * 2 * noise(p.x * 3.1 + p.z * 2.3, p.y * 3.7);
-    c.setRGB((sky * 0.36 + moon * 0.36) * speck, (sky * 0.4 + moon * 0.44) * speck, (sky * 0.74 + moon * 0.74) * speck);
+    c.setRGB((sky * 0.29 + moon * 0.29) * speck, (sky * 0.5 + moon * 0.5) * speck, (sky * 0.68 + moon * 0.68) * speck);
     const w = warm ? warm(p, n) : 0;
     c.r += w * 2.1;
-    c.g += w * 1.15;
-    c.b += w * 0.42;
+    c.g += w * 1.22;
+    c.b += w * 0.34;
     out[i * 3] = c.r * b.r;
     out[i * 3 + 1] = c.g * b.g;
     out[i * 3 + 2] = c.b * b.b;
@@ -32,9 +32,11 @@ function bake(geometry: THREE.BufferGeometry, { base, warm, grain = 0.12 }: Ligh
   return g;
 }
 
-export function torchModel(): THREE.BufferGeometry {
+/** Until its day comes a torch is cold bronze, so the road still ahead looks unlit. */
+export function torchModel(lit: boolean): THREE.BufferGeometry {
   const profile = [[0.34, 0], [0.34, 0.12], [0.2, 0.2], [0.11, 0.3], [0.085, 1.25], [0.15, 1.33], [0.1, 1.4], [0.2, 1.52], [0.4, 1.74], [0.43, 1.84], [0.34, 1.84], [0.1, 1.7]];
   const pole = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 12);
+  if (!lit) return bake(pole, { base: "#7b8584" });
   return bake(pole, { base: "#a5784f", warm: (p, n) => Math.max(0, p.y - 0.9) * 0.32 * (0.5 + 0.5 * Math.max(0, n.y)) + (p.y > 1.66 ? 0.5 : 0) });
 }
 
@@ -53,7 +55,7 @@ export function cypressModel(): THREE.BufferGeometry {
   }
   const g = mergeGeometries(cones)!;
   g.computeVertexNormals();
-  return bake(g, { base: "#54705a", grain: 0.35 });
+  return bake(g, { base: "#4f6f58", grain: 0.35 });
 }
 
 export function oliveModel(): THREE.BufferGeometry {
@@ -70,7 +72,7 @@ export function oliveModel(): THREE.BufferGeometry {
   }
   const g = mergeGeometries(blobs)!;
   g.computeVertexNormals();
-  return bake(g, { base: "#7d8a68", grain: 0.35 });
+  return bake(g, { base: "#7f8c66", grain: 0.35 });
 }
 
 export function rockModel(): THREE.BufferGeometry {
@@ -81,7 +83,7 @@ export function rockModel(): THREE.BufferGeometry {
     p.setXYZ(v, p.getX(v) * k * 1.25, p.getY(v) * k * 0.72, p.getZ(v) * k);
   }
   g.computeVertexNormals();
-  return bake(g, { base: "#a59c94", grain: 0.25 });
+  return bake(g, { base: "#a3a59c", grain: 0.25 });
 }
 
 export type Model = { stone: THREE.BufferGeometry; blocks: THREE.BufferGeometry; gateLit: THREE.BufferGeometry; gateDark: THREE.BufferGeometry; stoneMap: THREE.Texture; blocksMap: THREE.Texture };

@@ -3,7 +3,7 @@ import { cypressModel, oliveModel, rockModel, torchModel, type Model } from "./m
 import { ARCH, ATHENS, gateZ, hash, height, hills, LAST, nextGate, roadDistance, roadTurn, roadX, smooth, STEP, torch } from "./land.ts";
 import { FIRES, flameTexture, glimpseTexture, glowTexture, groundTexture, mistTexture, pavingTexture, skyTexture } from "./paint.ts";
 
-const HAZE = new THREE.Color("#37315a");
+const HAZE = new THREE.Color("#24434f");
 /** How far to the side of the road the camera travels. */
 const BESIDE = -13;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -31,7 +31,8 @@ export class RoadScene {
   private gatesDark!: THREE.InstancedMesh;
   private warmDoors!: THREE.InstancedMesh;
   private glimpse!: THREE.Mesh;
-  private flames!: THREE.InstancedMesh;
+  private torchesLit!: THREE.InstancedMesh;
+  private torchesDark!: THREE.InstancedMesh;
   private glows!: THREE.InstancedMesh;
   private flameUv!: THREE.InstancedMesh[];
   private sparks!: THREE.InstancedMesh;
@@ -77,6 +78,7 @@ export class RoadScene {
     if (!kindle) this.at = this.day;
     this.lightGround(kindle ? this.day - 1 : this.day);
     this.showGates(kindle && this.day % 10 === 0 ? this.day - 1 : this.day);
+    this.showTorches(kindle ? this.day - 1 : this.day);
   }
 
   /** Used while measuring: puts the camera anywhere on the road. */
@@ -112,11 +114,12 @@ export class RoadScene {
       const before = part.near[day - 1];
       for (const [i, w] of before) {
         array[i * 3] = part.base[i * 3] + w * strength;
-        array[i * 3 + 1] = part.base[i * 3 + 1] + w * strength * 0.5;
+        array[i * 3 + 1] = part.base[i * 3 + 1] + w * strength * 0.55;
         array[i * 3 + 2] = part.base[i * 3 + 2] + w * strength * 0.16;
       }
       colour.needsUpdate = true;
     }
+    if (t > 0.35) this.showTorches(day);
     if (day % 10 === 0 && t > 1.1) this.showGates(day);
     if (t > 3) {
       this.kindling = { day: 0, since: -10 };
@@ -213,7 +216,7 @@ export class RoadScene {
       for (let d = 1; d <= day; d++)
         for (const [i, w] of part.near[d - 1]) {
           part.base[i * 3] += w;
-          part.base[i * 3 + 1] += w * 0.5;
+          part.base[i * 3 + 1] += w * 0.55;
           part.base[i * 3 + 2] += w * 0.16;
         }
       array.set(part.base);
@@ -302,7 +305,7 @@ export class RoadScene {
       const patch = 0.66 + 0.68 * hills(x * 0.09 + 4, z * 0.09 + 4, 3);
       const k = (0.2 + moon * 1.05) * patch * gain;
       const fire = 0.5 * (1 - smooth(4, 30, Math.hypot(x - ATHENS.x + 3.5, z - ATHENS.z + 25)));
-      colour.set([k * 0.55 + fire, k * 0.68 + fire * 0.5, k * 1.02 + fire * 0.16], i * 3);
+      colour.set([k * 0.42 + fire, k * 0.72 + fire * 0.55, k * 0.98 + fire * 0.16], i * 3);
     }
     g.setAttribute("color", new THREE.BufferAttribute(colour, 3));
   }
@@ -423,10 +426,22 @@ export class RoadScene {
   }
 
   private addTorches() {
-    const mesh = new THREE.InstancedMesh(torchModel(), new THREE.MeshBasicMaterial({ vertexColors: true }), 100);
-    for (let d = 1; d <= 100; d++) mesh.setMatrixAt(d - 1, new THREE.Matrix4().makeTranslation(...this.torches[d]));
-    mesh.frustumCulled = false;
-    this.scene.add(mesh);
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+    this.torchesLit = new THREE.InstancedMesh(torchModel(true), material, 100);
+    this.torchesDark = new THREE.InstancedMesh(torchModel(false), material, 100);
+    // Lit ones count up from day 1 and dark ones down from day 100, so a new day only changes two counts.
+    for (let d = 1; d <= 100; d++) {
+      const at = new THREE.Matrix4().makeTranslation(...this.torches[d]);
+      this.torchesLit.setMatrixAt(d - 1, at);
+      this.torchesDark.setMatrixAt(100 - d, at);
+    }
+    for (const mesh of [this.torchesLit, this.torchesDark]) mesh.frustumCulled = false;
+    this.scene.add(this.torchesLit, this.torchesDark);
+  }
+
+  private showTorches(day: number) {
+    this.torchesLit.count = day;
+    this.torchesDark.count = 100 - day;
   }
 
   private addFire() {
