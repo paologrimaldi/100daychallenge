@@ -39,7 +39,11 @@ export async function arriveIn(db: D1Database, person: Person, zone: string, now
   // Of the places still in play, keep the one where it is earliest: it gives more time.
   const [before] = zonesOf(person, now).sort((a, b) => (clockIn(now, a) < clockIn(now, b) ? -1 : 1));
   const moved = { ...person, zone, zone_before: before === zone ? person.zone : before, zone_until: now + TRAVEL };
-  await db.prepare("UPDATE person SET zone = ?, zone_before = ?, zone_until = ? WHERE id = ?").bind(moved.zone, moved.zone_before, moved.zone_until, person.id).run();
+  if (person.remind_at) moved.remind_next = nextAt([person.remind_at, LAST_CALL], zone, now);
+  await db
+    .prepare("UPDATE person SET zone = ?, zone_before = ?, zone_until = ?, remind_next = ? WHERE id = ?")
+    .bind(moved.zone, moved.zone_before, moved.zone_until, moved.remind_next, person.id)
+    .run();
   return moved;
 }
 const clockIn = (now: number, zone: string) => new Date(now).toLocaleString("sv-SE", { timeZone: zone });

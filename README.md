@@ -2,7 +2,9 @@
 
 One good habit, one hundred days, one road from Marathon to Athens. English and Spanish.
 
-This is phase 1: four test pages that prove the risky parts on real phones before the app is built.
+People join with an email code, light a flame each day with a photo or a few words, and share a private link to their road. A day can be saved one day late; after that the count starts again. The rules are in `app/days/rules.ts`, and nothing else decides what counts.
+
+Four test pages prove the risky parts on real phones:
 
 | Page | Question |
 | --- | --- |
@@ -18,6 +20,7 @@ The test pages are closed unless opened once with `?key=…`.
 ```sh
 npm install
 npm run setup      # writes .env with new keys and prints the address to open
+npm run migrate    # creates the tables of the local database
 npm run dev
 npm run seed       # 100 sample photos, needed by the book page
 npm run models     # only after changing scripts/bake-models.ts: rebuilds the temple and gates (about 40 seconds)
@@ -30,9 +33,12 @@ node scripts/make-icons.mjs   # only after changing the icon
 
 - `app/routes` pages, `app/i18n` every text in both languages
 - `app/road` the 3D road, `app/story` the story picture, `app/book` the printed book
-- `workers` the server: page access, reminders and the PDF job
+- `app/days` the rules of a day, photos, and days waiting on the phone without a connection
+- `app/parts` pieces shared by several pages
+- `workers` the server: sign-in, data, reminders, page access and the PDF job
+- `migrations` the database tables
 - `cloudflare.config.ts` what it uses on Cloudflare
 
 ## Put it online
 
-`npm run deploy -- --secrets-file .env` the first time, then `npm run deploy`. The keys in `.env` must stay the same, or existing reminders stop working.
+Every push to `main` goes live through Cloudflare Workers Builds. Before merging a change that adds a file to `migrations`, apply it with `npx cf d1 migrations apply <database id>`. Before merging one that adds a secret to `cloudflare.config.ts`, add the secret to the Worker. `VAPID_PRIVATE_JWK` must stay the same, or existing reminders stop working, and changing `AUTH_SECRET` signs everyone out.

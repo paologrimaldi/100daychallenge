@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 // Public by design. On a development machine this is Cloudflare's always-passing test key.
-const SITE_KEY = import.meta.env.DEV ? "1x00000000000000000000AA" : "TURNSTILE_SITE_KEY";
+const SITE_KEY = import.meta.env.DEV ? "1x00000000000000000000AA" : "0x4AAAAAAHIbWOvAU17Eu53R";
 let loading: Promise<any> | null = null;
 const load = () =>
   (loading ??= new Promise((done, fail) => {

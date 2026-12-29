@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { redirect } from "react-router";
 import type { Route } from "./+types/log";
 import { roadOf, zonesOf } from "../../workers/data.ts";
@@ -25,7 +25,8 @@ export default function Log({ loaderData }: Route.ComponentProps) {
   const { standing: s } = useOwnRoad(loaderData);
   const [photos, setPhotos] = useState<Photos | null>(null);
   const [line, setLine] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true); // until the page can really save
+  useEffect(() => setBusy(false), []);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState("");
   const ask = useRef<HTMLDialogElement>(null);
@@ -59,7 +60,7 @@ export default function Log({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <main className="page">
+    <main className="page log">
       <BackBar to="/" />
       <form className="stack roomy" onSubmit={save}>
         <header className="stack">

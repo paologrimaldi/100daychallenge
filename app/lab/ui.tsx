@@ -19,12 +19,17 @@ const LANGUAGES = [
 /** Both languages side by side, with the one in use lit. */
 export function LanguageSwitch() {
   const { lang, t } = useWords();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const to = (code: string) => {
+    const params = new URLSearchParams(search);
+    params.set("lang", code);
+    return `${pathname}?${params}`;
+  };
   return (
     <span className="languages" role="group" aria-label={t.language}>
       {LANGUAGES.map(({ code, short, name }) => (
         // A full page load, so the document language and saved choice change together.
-        <a key={code} href={`${pathname}?lang=${code}`} lang={code} aria-label={name} aria-current={code === lang ? "true" : undefined}>
+        <a key={code} href={to(code)} lang={code} aria-label={name} aria-current={code === lang ? "true" : undefined}>
           {short}
         </a>
       ))}

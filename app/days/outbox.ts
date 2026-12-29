@@ -91,3 +91,18 @@ export function sendWaiting(): Promise<Sent[]> {
   })().finally(() => { sending = null; });
   return sending;
 }
+
+/** Keeps the road, the log page and the code they need, so both open without a connection. */
+export async function keepPages(): Promise<void> {
+  if (!("caches" in window) || !navigator.serviceWorker) return;
+  const [pages, files] = await Promise.all([caches.open("pages"), caches.open("files")]);
+  await Promise.all(["/", "/log"].map(async (path) => {
+    const page = await fetch(path);
+    if (!page.ok || page.redirected) return;
+    const copy = page.clone();
+    const needed = new Set((await page.text()).match(/\/assets\/[\w./-]+\.(?:js|css)/g));
+    await Promise.all([...needed].map(async (file) => { if (!(await files.match(file, { ignoreVary: true }))) await files.add(file); }));
+    // The page goes in last, so a kept page always has its code.
+    await pages.put(path, copy);
+  }));
+}

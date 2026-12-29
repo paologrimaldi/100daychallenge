@@ -81,3 +81,6 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   .tiles { grid-template-columns: repeat(10, 1fr); }
   .hero + .page { width: min(100%, 48rem); }
 }
+
+/* Marcellus draws 1 like I, so anything with a number in it uses the text face. */
+.hero-words h1, .day h1, .log h1, .hero-words .button { font-family: var(--text); font-weight: 700; }

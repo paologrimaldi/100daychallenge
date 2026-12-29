@@ -20,7 +20,7 @@ type Lit = { geometry: THREE.BufferGeometry; base: Float32Array; near: [vertex: 
  */
 export class RoadScene {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(50, 1, 0.3, 900);
+  readonly camera = new THREE.PerspectiveCamera(50, 1, 0.3, 1500);
 
   private day = 0;
   /** The day the camera is at; it glides towards the real one. */

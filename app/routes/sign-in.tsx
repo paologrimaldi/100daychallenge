@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { redirect } from "react-router";
 import type { Route } from "./+types/sign-in";
 import { requestContext } from "../context.ts";
@@ -15,7 +15,8 @@ export default function SignIn() {
   const { t } = useWords();
   const [email, setEmail] = useState("");
   const [asked, setAsked] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
+  useEffect(() => setBusy(false), []);
   const [problem, setProblem] = useState("");
 
   async function ask(event: FormEvent) {
@@ -41,7 +42,7 @@ export default function SignIn() {
               <input type="email" required autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <p role="alert">{problem}</p>
-            <button className="button" disabled={busy}>{busy ? t.start.sending : t.start.send}</button>
+            <button className="button" disabled={busy}>{t.start.send}</button>
           </form>
         )}
     </main>

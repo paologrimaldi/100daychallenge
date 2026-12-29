@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
 
 async function page(request, url) {
   const pages = await caches.open("pages");
-  const kept = async () => (await pages.match(url.pathname)) ?? Response.error();
+  const kept = async () => (await pages.match(url.pathname, { ignoreVary: true })) ?? Response.error();
   try {
     const answer = await fetch(request);
     if (answer.ok && !answer.redirected) await pages.put(url.pathname, answer.clone());
@@ -67,7 +67,7 @@ async function page(request, url) {
 
 async function file(request, url) {
   const files = await caches.open("files");
-  const kept = await files.match(request);
+  const kept = await files.match(request, { ignoreVary: true });
   // Built files carry a fingerprint in their name; the others are refreshed in the background.
   if (kept && url.pathname.startsWith("/assets/")) return kept;
   const fresh = fetch(request).then((answer) => {

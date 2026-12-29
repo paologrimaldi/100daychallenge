@@ -4,7 +4,7 @@ import type { Route } from "./+types/home";
 import { newCheers, roadOf, zonesOf } from "../../workers/data.ts";
 import { requestContext } from "../context.ts";
 import { post, zoneHere } from "../days/here.ts";
-import { sendWaiting } from "../days/outbox.ts";
+import { keepPages, sendWaiting } from "../days/outbox.ts";
 import { daysBetween, numberOf } from "../days/rules.ts";
 import { flames, show, standingOf, useOwnRoad } from "../days/view.ts";
 import { useWords } from "../i18n/index.ts";
@@ -64,6 +64,7 @@ function MyRoad({ road, cheers }: NonNullable<Route.ComponentProps["loaderData"]
       if (results.some((r) => r.state === "sent")) revalidate();
     };
     flush();
+    keepPages().catch(() => {});
     window.addEventListener("online", flush);
     return () => window.removeEventListener("online", flush);
   }, []);
