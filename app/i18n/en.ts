@@ -1,4 +1,7 @@
+import { gatesEn } from "./gates.en.ts";
+
 export const en = {
+  ...gatesEn,
   name: "100 Day Challenge",
   shortName: "100 Days",
   language: "Language",
@@ -133,7 +136,7 @@ export const en = {
     time: "Remind me at",
     save: "Set the reminder",
     off: "Turn it off",
-    on: (time: string) => `On, every day at ${time}. If a day is still empty, we also call you at 9 p.m.`,
+    on: (time: string) => `On, every day at ${time}. If a day is still empty, we also call you at 9 p.m., and your friends’ calls reach you.`,
     saved: "The reminder is set.",
     linkTitle: "Your road’s link",
     linkText: "Anyone with this link can see your road and cheer. A new link stops the old one from working.",
@@ -144,7 +147,7 @@ export const en = {
     out: "Sign out",
     leave: "Delete my account",
     leaveAsk: "Delete everything?",
-    leaveText: "Your days, photos and cheers are deleted for good. This cannot be undone.",
+    leaveText: "Your days, photos, recordings and cheers are deleted for good. This cannot be undone.",
     leaveYes: "Delete everything",
     leaveNo: "Keep my account",
     failed: "That did not work. Try again.",
@@ -165,11 +168,12 @@ export const en = {
   privacy: {
     title: "Your data",
     parts: [
-      ["What we keep", "Your name, email, language, time zone, habit, the photos and words you add, the cheers you send, and your reminder settings. That is all."],
-      ["Who can see it", "Anyone with your road’s link sees your name, habit, photos, words and cheers. There is no public list of people, and search engines are asked to stay away. Your email is never shown."],
+      ["What we keep", "Your name, email, language, time zone, habit, the photos, words and recordings you add, your oath, letter and journals, your witnesses’ names, your circles, the cheers you send, and your reminder settings. That is all."],
+      ["Who can see it", "Anyone with your road’s link sees your name, habit, photos, words and cheers. There is no public list of people, and search engines are asked to stay away. Your email is never shown. People in your circles also see your road. Your oath is seen by you and your witnesses, and your letter only by you."],
+      ["Your voice", "Recordings are turned into text by an AI model that runs on Cloudflare and does not keep them. Journals are private until you share each one, but their recordings can be played by anyone holding your printed book, through the codes in it."],
       ["Photos", "Your phone makes new copies of each photo before sending them, which removes the place where it was taken."],
       ["Where it is", "The app runs on Cloudflare, which stores the data and sends the emails. If you use reminders, your phone maker’s notification service delivers them. We do not sell data or show ads."],
-      ["Deleting it", "Settings has a button that deletes your account, days, photos and cheers. You can also replace your link at any time."],
+      ["Deleting it", "Settings has a button that deletes your account, days, photos, recordings and cheers. A report about a cheer may be kept while we review it. You can also replace your link at any time."],
     ] as [string, string][],
   },
   lab: {

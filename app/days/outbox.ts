@@ -7,7 +7,7 @@ import type { Photos } from "./photo.ts";
 import type { Day } from "./rules.ts";
 
 export type Entry = { day: Day; line: string; photos: Photos | null; madeAt: number };
-export type Draft = { habit: string; from: string | null; line: string; photos: Photos | null; name: string; email: string; madeAt: number; step: number };
+export type Draft = { habit: string; from: string | null; circle?: string | null; line: string; photos: Photos | null; name: string; email: string; madeAt: number; step: number };
 type Stores = { days: Entry; draft: Draft };
 
 function open(): Promise<IDBDatabase> {

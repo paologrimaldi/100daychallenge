@@ -4,6 +4,8 @@ One good habit, one hundred days, one road from Marathon to Athens. English and 
 
 People join with an email code, light a flame each day with a photo or a few words, and share a private link to their road. A day can be saved one day late; after that the count starts again. The rules are in `app/days/rules.ts`, and nothing else decides what counts.
 
+Every tenth day opens a gate with a voice journal, which is written down by Whisper on Workers AI. There is also an oath with witnesses, circles of friends, calls on a late day and a relay of torches; their rules are in `workers/gates.ts`.
+
 Four test pages prove the risky parts on real phones:
 
 | Page | Question |
@@ -27,6 +29,8 @@ npm run models     # only after changing scripts/bake-models.ts: rebuilds the te
 node scripts/make-icons.mjs   # only after changing the icon
 ```
 
+Voice to text only runs on Cloudflare. `REMOTE=1 npm run dev` uses a signed-in account for it; without it, recordings are kept but not written down.
+
 `npm test` runs the tests and `npm run typecheck` checks types. A text missing in one language fails the type check.
 
 ## Where things are
@@ -41,4 +45,4 @@ node scripts/make-icons.mjs   # only after changing the icon
 
 ## Put it online
 
-Every push to `main` goes live through Cloudflare Workers Builds. Before merging a change that adds a file to `migrations`, apply it with `npx cf d1 migrations apply <database id>`. Before merging one that adds a secret to `cloudflare.config.ts`, add the secret to the Worker. `VAPID_PRIVATE_JWK` must stay the same, or existing reminders stop working, and changing `AUTH_SECRET` signs everyone out.
+Every push to `main` goes live through Cloudflare Workers Builds. Before merging a change that adds a file to `migrations`, apply it with `npx cf d1 migrations apply <database id>`. Before merging one that adds a secret to `cloudflare.config.ts`, add the secret to the Worker. `KEEPER_EMAIL` is where reports about cheers and pages go. `VAPID_PRIVATE_JWK` must stay the same, or existing reminders stop working, and changing `AUTH_SECRET` signs everyone out.

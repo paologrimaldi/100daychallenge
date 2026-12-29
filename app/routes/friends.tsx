@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { redirect } from "react-router";
 import type { Route } from "./+types/friends";
 import { followedRoads, roadOf, zonesOf } from "../../workers/data.ts";
+import { calledToday, circlesOf, relayOf } from "../../workers/gates.ts";
 import { requestContext } from "../context.ts";
+import { post } from "../days/here.ts";
 import { flames, show, standingOf } from "../days/view.ts";
 import { useWords } from "../i18n/index.ts";
 import { Flame } from "../lab/ui.tsx";
+import { CallButton } from "../parts/call.tsx";
 import { Tabs } from "../parts/nav.tsx";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -14,12 +17,13 @@ export async function loader({ context }: Route.LoaderArgs) {
   const now = Date.now();
   const mine = await roadOf(env.DB, me, now);
   if (!mine) throw redirect("/start");
-  const roads = (await followedRoads(env.DB, me, now)).map((r) => show(r, zonesOf(r.person, now), now));
-  return { slug: mine.journey.slug, habit: mine.journey.habit, roads };
+  const [followed, called, circles, relay] = await Promise.all([followedRoads(env.DB, me, now), calledToday(env.DB, me, now), circlesOf(env.DB, me), relayOf(env.DB, me)]);
+  const roads = followed.map((r) => ({ ...show(r, zonesOf(r.person, now), now), called: called.has(`${r.journey.id} ${r.standing.open[0]}`) }));
+  return { slug: mine.journey.slug, habit: mine.journey.habit, roads, circles, torches: relay.count };
 }
 
 export default function Friends({ loaderData }: Route.ComponentProps) {
-  const { slug, habit, roads } = loaderData;
+  const { slug, habit, roads, circles, torches } = loaderData;
   const { t } = useWords();
   const [copied, setCopied] = useState(false);
 
@@ -52,6 +56,7 @@ export default function Friends({ loaderData }: Route.ComponentProps) {
                       <span data-risk={s.open.length > 0 || undefined}>{state}</span>
                     </span>
                   </a>
+                  {s.open.length > 0 && <CallButton slug={road.slug} name={road.name} called={road.called} />}
                 </li>
               );
             })}
@@ -60,6 +65,42 @@ export default function Friends({ loaderData }: Route.ComponentProps) {
         : <p>{t.friends.none}</p>}
       <button type="button" className="button" onClick={invite}>{t.friends.invite}</button>
       <p role="status" className="soft">{copied ? t.friends.copied : ""}</p>
+      <Circles circles={circles} />
+      <section className="stack">
+        <h2>{t.relay.title}</h2>
+        <p>{torches ? t.relay.count(torches) : t.relay.intro}</p>
+        <a className="plain start" href="/relay">{t.relay.see}</a>
+      </section>
     </main>
+  );
+}
+
+function Circles({ circles }: { circles: { slug: string; name: string; people: number; total: number }[] }) {
+  const { t } = useWords();
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState("");
+  async function make(event: FormEvent) {
+    event.preventDefault();
+    const { ok, data } = await post("/api/circle", { name });
+    if (ok) location.assign(`/circle/${data.slug}`);
+    else setProblem(data?.why === "too-many" ? t.circle.tooMany : t.circle.failed);
+  }
+  return (
+    <section className="stack">
+      <h2>{t.circle.title}</h2>
+      <p className="soft">{t.circle.intro}</p>
+      {circles.length > 0 && (
+        <ul className="steps">
+          {circles.map((c) => <li key={c.slug}><a href={`/circle/${c.slug}`}><Flame /><span><strong>{c.name}</strong><span>{t.circle.together(c.total)}</span><span className="soft">{t.circle.people(c.people)}</span></span></a></li>)}
+        </ul>
+      )}
+      {circles.length < 5 && (
+        <form className="stack" onSubmit={make}>
+          <label className="field"><span>{t.circle.name}</span><input type="text" required maxLength={40} value={name} placeholder={t.circle.nameSample} onChange={(e) => setName(e.target.value)} /></label>
+          <button className="button quiet" disabled={!name.trim()}>{t.circle.create}</button>
+        </form>
+      )}
+      <p role="alert">{problem}</p>
+    </section>
   );
 }

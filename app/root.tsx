@@ -3,6 +3,7 @@ import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, 
 import type { Route } from "./+types/root";
 import "./app.css";
 import "./screens.css";
+import "./gates.css";
 import { langOf, useWords, words } from "./i18n/index.ts";
 
 export function loader({ request }: Route.LoaderArgs) {

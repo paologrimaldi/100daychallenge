@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { redirect } from "react-router";
 import type { Route } from "./+types/settings";
 import { roadOf } from "../../workers/data.ts";
+import { blockedBy } from "../../workers/gates.ts";
 import { requestContext } from "../context.ts";
 import { post } from "../days/here.ts";
 import { forgetEverything } from "../days/outbox.ts";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
+import { InstallGuide } from "../parts/install.tsx";
 import { Tabs } from "../parts/nav.tsx";
 import { Reminder } from "../parts/reminder.tsx";
 
@@ -15,7 +17,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   if (!me) throw redirect("/in");
   const road = await roadOf(env.DB, me);
   if (!road) throw redirect("/start");
-  return { slug: road.journey.slug, time: road.person.remind_at, lang: road.person.lang };
+  return { slug: road.journey.slug, time: road.person.remind_at, lang: road.person.lang, mail: !!road.person.mail_warning, blocked: await blockedBy(env.DB, me) };
 }
 
 export default function Settings({ loaderData }: Route.ComponentProps) {
@@ -41,7 +43,10 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
       <Tabs here="settings" />
       <h1>{t.settings.title}</h1>
       <section className="between"><h2>{t.language}</h2><LanguageSwitch /></section>
+      <InstallGuide always />
       <Reminder time={loaderData.time} />
+      <LateMail on={loaderData.mail} />
+      <section className="stack"><h2>{t.oath.title}</h2><a className="plain start" href="/oath">{t.oath.link}</a></section>
       <section className="stack">
         <h2>{t.settings.linkTitle}</h2>
         <p className="soft">{t.settings.linkText}</p>
@@ -52,11 +57,12 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           {t.settings.replace}
         </button>
       </section>
+      <Blocked first={loaderData.blocked} />
       <section className="stack">
         <h2>{t.settings.account}</h2>
         <button type="button" className="button quiet" onClick={() => leave("/api/auth/sign-out")}>{t.settings.out}</button>
         <button type="button" className="plain" onClick={() => ask.current?.showModal()}>{t.settings.leave}</button>
-        <a className="plain" href="/privacy">{t.settings.privacy}</a>
+        <div className="row"><a className="plain" href="/privacy">{t.settings.privacy}</a><a className="plain" href="/terms">{t.terms.link}</a></div>
       </section>
       <p role="alert">{failed ? t.settings.failed : ""}</p>
       <dialog ref={ask} aria-labelledby="ask">
@@ -68,5 +74,42 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
         </div>
       </dialog>
     </main>
+  );
+}
+
+function LateMail({ on: before }: { on: boolean }) {
+  const { t } = useWords();
+  const [on, setOn] = useState(before);
+  const [failed, setFailed] = useState(false);
+  async function change(next: boolean) {
+    setOn(next);
+    const { ok } = await post("/api/mail-warning", { on: next });
+    setFailed(!ok);
+    if (!ok) setOn(!next);
+  }
+  return (
+    <section className="stack">
+      <h2>{t.lateMail.title}</h2>
+      <label className="switch">
+        <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} />
+        <span>{t.lateMail.label}<span className="soft">{t.lateMail.hint}</span></span>
+      </label>
+      <p role="alert">{failed && t.lateMail.failed}</p>
+    </section>
+  );
+}
+
+function Blocked({ first }: { first: { id: string; name: string }[] }) {
+  const { t } = useWords();
+  const [list, setList] = useState(first);
+  if (!list.length) return null;
+  const unblock = async (id: string) => { if ((await post("/api/unblock", { id })).ok) setList((old) => old.filter((p) => p.id !== id)); };
+  return (
+    <section className="stack">
+      <h2>{t.safety.blocked}</h2>
+      <ul className="lines">
+        {list.map((p) => <li key={p.id}><span>{p.name}</span><button type="button" className="plain" aria-label={t.safety.unblockOf(p.name)} onClick={() => unblock(p.id)}>{t.safety.unblock}</button></li>)}
+      </ul>
+    </section>
   );
 }

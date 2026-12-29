@@ -1,6 +1,8 @@
 import type { Words } from "./en.ts";
+import { gatesEs } from "./gates.es.ts";
 
 export const es: Words = {
+  ...gatesEs,
   name: "100 Day Challenge",
   shortName: "100 días",
   language: "Idioma",
@@ -135,7 +137,7 @@ export const es: Words = {
     time: "Recordarme a las",
     save: "Activar el recordatorio",
     off: "Desactivarlo",
-    on: (time: string) => `Activo, todos los días a las ${time}. Si un día sigue vacío, también te avisamos a las 9 p. m.`,
+    on: (time: string) => `Activo, todos los días a las ${time}. Si un día sigue vacío, también te avisamos a las 9 p. m. y te llegan las llamadas de tus amigos.`,
     saved: "El recordatorio está activo.",
     linkTitle: "El enlace de tu camino",
     linkText: "Quien tenga este enlace puede ver tu camino y darte ánimo. Si creas uno nuevo, el anterior deja de funcionar.",
@@ -146,7 +148,7 @@ export const es: Words = {
     out: "Cerrar sesión",
     leave: "Borrar mi cuenta",
     leaveAsk: "¿Borrar todo?",
-    leaveText: "Tus días, fotos y ánimos se borran para siempre. No se puede deshacer.",
+    leaveText: "Tus días, fotos, grabaciones y ánimos se borran para siempre. No se puede deshacer.",
     leaveYes: "Borrar todo",
     leaveNo: "Conservar mi cuenta",
     failed: "No funcionó. Inténtalo de nuevo.",
@@ -167,11 +169,12 @@ export const es: Words = {
   privacy: {
     title: "Tus datos",
     parts: [
-      ["Qué guardamos", "Tu nombre, correo, idioma, zona horaria, hábito, las fotos y palabras que agregas, los ánimos que envías y tu recordatorio. Nada más."],
-      ["Quién puede verlo", "Quien tenga el enlace de tu camino ve tu nombre, hábito, fotos, palabras y ánimos. No hay una lista pública de personas y pedimos a los buscadores que no lo muestren. Tu correo nunca se muestra."],
+      ["Qué guardamos", "Tu nombre, correo, idioma, zona horaria, hábito, las fotos, palabras y grabaciones que agregas, tu juramento, carta y diarios, los nombres de tus testigos, tus círculos, los ánimos que envías y tu recordatorio. Nada más."],
+      ["Quién puede verlo", "Quien tenga el enlace de tu camino ve tu nombre, hábito, fotos, palabras y ánimos. No hay una lista pública de personas y pedimos a los buscadores que no lo muestren. Tu correo nunca se muestra. Quienes están en tus círculos también ven tu camino. Tu juramento lo ven tú y tus testigos, y tu carta solo tú."],
+      ["Tu voz", "Un modelo de IA que funciona en Cloudflare convierte las grabaciones en texto y no las conserva. Los diarios son privados hasta que compartes cada uno, pero quien tenga tu libro impreso puede escuchar sus grabaciones con los códigos que lleva."],
       ["Fotos", "Tu teléfono crea copias nuevas de cada foto antes de enviarlas, y así se quita el lugar donde se tomó."],
       ["Dónde está", "La aplicación funciona en Cloudflare, que guarda los datos y envía los correos. Si usas recordatorios, los entrega el servicio de notificaciones de tu teléfono. No vendemos datos ni mostramos anuncios."],
-      ["Cómo borrarlo", "En Ajustes hay un botón que borra tu cuenta, días, fotos y ánimos. También puedes cambiar tu enlace cuando quieras."],
+      ["Cómo borrarlo", "En Ajustes hay un botón que borra tu cuenta, días, fotos, grabaciones y ánimos. La denuncia de un ánimo puede guardarse mientras la revisamos. También puedes cambiar tu enlace cuando quieras."],
     ],
   },
   lab: {

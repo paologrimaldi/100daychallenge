@@ -17,7 +17,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const now = Date.now();
   const road = await roadOf(env.DB, me, now);
   if (!road) throw redirect("/start");
-  return show(road, zonesOf(road.person, now), now);
+  return { ...show(road, zonesOf(road.person, now), now), minimum: road.journey.minimum };
 }
 
 export default function Log({ loaderData }: Route.ComponentProps) {
@@ -69,6 +69,7 @@ export default function Log({ loaderData }: Route.ComponentProps) {
             {late ? t.log.lateHint(new Date(`${next!.day}T12:00:00Z`).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })) : loaderData.habit}
           </p>
         </header>
+        {loaderData.minimum && <p className="soft">{t.oath.minimumToday(loaderData.minimum)}</p>}
         <PhotoAndLine photos={photos} line={line} onPhotos={setPhotos} onLine={setLine} onBusy={setBusy} />
         <p role="alert">{problem}</p>
         <button className="button" disabled={busy || saving}>{saving ? t.log.saving : late ? t.log.saveLate : t.log.save}</button>
