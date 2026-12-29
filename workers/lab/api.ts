@@ -95,7 +95,7 @@ export async function handleLabApi(
     return Response.json({ id: run.id });
   }
 
-  const book = pathname.match(/^\/api\/lab\/book\/([\w-]{8,64})(\/file)?$/);
+  const book = pathname.match(/^\/api\/lab\/book\/([\w-]{8,100})(\/file)?$/);
   if (book && request.method === "GET") {
     if (book[2]) {
       const file = await env.MEDIA.get(bookKey(book[1]));

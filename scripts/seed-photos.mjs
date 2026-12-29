@@ -26,13 +26,17 @@ async function make(n) {
     .toBuffer();
 }
 
-async function send(n) {
+async function send(n, tries = 4) {
   const photo = await make(n);
   const response = await fetch(`${origin}/api/lab/photo/${n}`, {
     method: "PUT",
     body: photo,
     headers: { "x-lab-key": process.env.LAB_KEY ?? "" },
   });
+  if (response.status >= 500 && tries > 1) {
+    await new Promise((done) => setTimeout(done, 3000)); // a fresh deployment takes a moment to reach everywhere
+    return send(n, tries - 1);
+  }
   if (!response.ok) throw new Error(`Photo ${n}: ${response.status} ${await response.text()}`);
   total += photo.length;
 }
