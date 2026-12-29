@@ -6,7 +6,7 @@ import { callersOf, circlesOf, gatesOf, journalsOf, moodsOf, oathOf, witnessesOf
 import { requestContext } from "../context.ts";
 import { post, zoneHere } from "../days/here.ts";
 import { keepPages, sendWaiting } from "../days/outbox.ts";
-import { daysBetween, numberOf } from "../days/rules.ts";
+import { cameBackAtOnce, daysBetween, numberOf } from "../days/rules.ts";
 import { flames, pastOf, show, standingOf, useOwnRoad } from "../days/view.ts";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
@@ -103,6 +103,7 @@ function MyRoad({ road, cheers, friends, moods, gates, callers, letterOpen, step
   const words = fresh ? t.days.resetText(s.total, best)
     : openNumber ? t.days.open(openNumber)
     : !s.total ? t.days.before
+    : justLit === 1 && s.current && cameBackAtOnce(s.current, s.attempts) ? t.days.cameBackText
     : s.todayDone && !s.complete ? t.days.doneToday
     : road.habit;
 

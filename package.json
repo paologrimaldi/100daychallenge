@@ -12,7 +12,8 @@
     "models": "node scripts/bake-models.ts",
     "plants": "node scripts/bake-plants.mjs",
     "stills": "node --env-file=.env scripts/shoot-road.mjs",
-    "migrate": "cf d1 migrations apply 0ec2d6de-4627-4400-9fb3-a173f3101518 --local"
+    "migrate": "cf d1 migrations apply 0ec2d6de-4627-4400-9fb3-a173f3101518 --local",
+    "test:app": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
+    "@playwright/test": "1.63.0",
     "@react-router/dev": "^8.5.5",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",

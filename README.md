@@ -27,12 +27,14 @@ npm run migrate    # creates the tables of the local database
 npm run dev
 npm run seed       # 100 sample photos, needed by the book page
 npm run models     # only after changing scripts/bake-models.ts: rebuilds the temple and gates (about 40 seconds)
+npm run stills     # only after changing the look of the road, with the app running: takes the still pictures again (about 3 minutes)
+npm run plants -- <folder>  # only after changing scripts/bake-plants.*: needs the original models, see public/road/LICENSE.txt
 node scripts/make-icons.mjs   # only after changing the icon
 ```
 
 Voice to text only runs on Cloudflare. `REMOTE=1 npm run dev` uses a signed-in account for it; without it, recordings are kept but not written down.
 
-`npm test` runs the tests and `npm run typecheck` checks types. A text missing in one language fails the type check.
+`npm test` runs the tests of the rules, `npm run test:app` walks through the built app in a browser in both languages (first time: `npx playwright install chromium`), and `npm run typecheck` checks types. A text missing in one language fails the type check.
 
 ## Where things are
 

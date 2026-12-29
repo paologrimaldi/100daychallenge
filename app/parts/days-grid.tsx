@@ -1,5 +1,5 @@
 import { useWords } from "../i18n/index.ts";
-import { daysBetween, STAGE, type Standing } from "../days/rules.ts";
+import { cameBackAtOnce, daysBetween, STAGE, type Standing } from "../days/rules.ts";
 import type { SeenRoad } from "../days/view.ts";
 import { Flame } from "../lab/ui.tsx";
 
@@ -16,6 +16,7 @@ export function DaysGrid({ road, standing }: { road: SeenRoad; standing: Standin
         return (
           <section key={attempt.first} className="stack">
             {several && <h3>{t.days.attempt(attempt.number)}</h3>}
+            {cameBackAtOnce(attempt, standing.attempts) && <p className="mark"><Flame />{t.days.cameBack}</p>}
             {stages.reverse().map((stage) => (
               <ol key={stage[0].number} className="tiles">
                 {stage.map(({ day, number }) => (

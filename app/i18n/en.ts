@@ -67,6 +67,8 @@ export const en = {
     unsent: "A day could not be saved because its time had passed.",
     signedOut: "Sign in again to send the days saved on this phone.",
     all: "Every day so far",
+    cameBack: "Started again at once",
+    cameBackText: "You lost the run and lit a new flame straight away. That is worth a mark of its own.",
     attempt: (n: number) => (n === 1 ? "First try" : `Try ${n}`),
     noPhoto: "No photo",
     day: (n: number) => `Day ${n}`,

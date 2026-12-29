@@ -157,3 +157,12 @@ export function numberOf(day: Day, attempts: readonly Attempt[]): { attempt: Att
   for (const attempt of attempts) if (attempt.days.includes(day)) return { attempt, number: daysBetween(attempt.first, day) + 1 };
   return null;
 }
+
+/**
+ * Whether a try began on the first day it could after the one before it ended.
+ * The day after two empty days is the third after the last flame.
+ */
+export function cameBackAtOnce(attempt: Attempt, attempts: readonly Attempt[]): boolean {
+  const before = attempts[attempt.number - 2];
+  return !!before && daysBetween(before.days[before.days.length - 1], attempt.first) <= 3;
+}

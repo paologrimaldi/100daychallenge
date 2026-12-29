@@ -21,6 +21,8 @@ export function authOf(env: Env, request: Request) {
         otpLength: 6,
         expiresIn: 300,
         allowedAttempts: 3,
+        // Friends who join together share one network. The limits on codes further down do the guarding.
+        rateLimit: { window: 60, max: 40 },
         async sendVerificationOTP({ email, otp }) {
           const t = words[lang].email;
           if (import.meta.env.DEV) console.log(`[code] ${email} ${otp}`);

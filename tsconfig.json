@@ -1,5 +1,5 @@
 {
-  "include": ["app", "workers", "test", "*.ts", ".react-router/types/**/*", ".cloudflare/types/**/*"],
+  "include": ["app", "workers", "test", "e2e", "*.ts", ".react-router/types/**/*", ".cloudflare/types/**/*"],
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],

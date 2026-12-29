@@ -68,6 +68,8 @@ export const es: Words = {
     unsent: "Un día no se pudo guardar porque ya había pasado su plazo.",
     signedOut: "Vuelve a entrar para enviar los días guardados en este teléfono.",
     all: "Todos los días hasta hoy",
+    cameBack: "Volvió a empezar enseguida",
+    cameBackText: "Perdiste la racha y encendiste otra llama enseguida. Eso merece su propia marca.",
     attempt: (n: number) => (n === 1 ? "Primer intento" : `Intento ${n}`),
     noPhoto: "Sin foto",
     day: (n: number) => `Día ${n}`,

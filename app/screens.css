@@ -100,3 +100,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 
 /* Marcellus draws 1 like I, so anything with a number in it uses the text face. */
 .hero-words h1, .day h1, .log h1, .hero-words .button { font-family: var(--text); font-weight: 700; }
+
+/* A try that began at once after the one before it. */
+.mark { display: flex; align-items: center; gap: .5rem; color: var(--mist); }
+.mark svg { width: 1.1rem; height: auto; flex: none; }
