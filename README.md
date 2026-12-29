@@ -20,6 +20,7 @@ npm install
 npm run setup      # writes .env with new keys and prints the address to open
 npm run dev
 npm run seed       # 100 sample photos, needed by the book page
+npm run models     # only after changing scripts/bake-models.ts: rebuilds the temple and gates (about 40 seconds)
 ```
 
 `npm test` runs the tests and `npm run typecheck` checks types. A text missing in one language fails the type check.

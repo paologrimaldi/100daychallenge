@@ -1,3 +1,4 @@
+import { loadModels } from "./models.ts";
 import { RoadScene } from "./scene.ts";
 
 export type Engine = "classic" | "modern";
@@ -35,7 +36,7 @@ export async function startRoad(canvas: HTMLCanvasElement, engine: Engine, day: 
     drawnBy = "WebGL 2";
   }
 
-  const road = new RoadScene();
+  const road = new RoadScene(await loadModels());
   road.setDay(day);
   const resize = () => {
     const { clientWidth: w, clientHeight: h } = canvas;

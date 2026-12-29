@@ -47,15 +47,29 @@ export const roadTurn = (z: number) => roadX(z + 0.5) - roadX(z - 0.5);
 /** Distance to the middle of the road, close to it. */
 export const roadDistance = (x: number, z: number) => Math.abs(x - roadX(z)) / Math.hypot(1, roadTurn(z));
 
+/** The opening of a gate: half its width, and where the arch begins. */
+export const ARCH = { half: 2.5, spring: 4.6 };
+
+/** Where the temple of Athens stands, facing back down the road. */
+export const ATHENS = { x: roadX(LAST + 30) + 3.9, z: LAST + 56, turn: 0.16 };
+
 export function height(x: number, z: number): number {
+  const out = Math.hypot(x - ATHENS.x, z - ATHENS.z);
+  // The hilltop is levelled, so the temple stands on ground and not on air.
+  const level = 1 - smooth(24, 46, out);
+  return level === 1 ? hillTop : wilds(x, z) * (1 - level) + hillTop * level;
+}
+
+function wilds(x: number, z: number): number {
   const away = roadDistance(x, z);
   const wild = smooth(3, 48, away);
   let h = wild * (hills(x * 0.022 + 3, z * 0.022 + 3) * 30 - 6) + hills(x * 0.006, z * 0.006, 3) * 14;
   h += smooth(55, 190, away) * hills(x * 0.011 + 9, z * 0.011 + 9) * 62;
-  const ax = x - roadX(LAST + 34);
-  const az = z - (LAST + 46);
+  const ax = x - ATHENS.x;
+  const az = z - ATHENS.z;
   return h + 30 * Math.exp(-(ax * ax + az * az) / 1500); // the hill of Athens
 }
+const hillTop = wilds(ATHENS.x, ATHENS.z);
 
 /** The torch of a day, alternating sides of the road. */
 export function torch(day: number): [x: number, y: number, z: number] {
