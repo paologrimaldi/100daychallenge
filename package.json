@@ -10,6 +10,8 @@
     "seed": "node --env-file=.env scripts/seed-photos.mjs",
     "deploy": "npm run typecheck && cf deploy",
     "models": "node scripts/bake-models.ts",
+    "plants": "node scripts/bake-plants.mjs",
+    "stills": "node --env-file=.env scripts/shoot-road.mjs",
     "migrate": "cf d1 migrations apply 0ec2d6de-4627-4400-9fb3-a173f3101518 --local"
   },
   "repository": {

@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { hash, noise } from "./land.ts";
+import { noise } from "./land.ts";
 
 const MOON = new THREE.Vector3(-0.72, 0.6, -0.34).normalize();
-type Light = { base: THREE.ColorRepresentation; warm?: (p: THREE.Vector3, n: THREE.Vector3) => number; grain?: number };
+type Light = { keepUv?: boolean; base: THREE.ColorRepresentation; warm?: (p: THREE.Vector3, n: THREE.Vector3) => number; grain?: number };
 
 /** Works the light into the model once, so the phone does not have to every frame. */
-function bake(geometry: THREE.BufferGeometry, { base, warm, grain = 0.12 }: Light): THREE.BufferGeometry {
+function bake(geometry: THREE.BufferGeometry, { base, warm, grain = 0.12, keepUv }: Light): THREE.BufferGeometry {
   const g = geometry.index ? geometry.toNonIndexed() : geometry;
-  g.deleteAttribute("uv");
+  if (!keepUv) g.deleteAttribute("uv");
   if (!g.attributes.normal) g.computeVertexNormals();
   const pos = g.attributes.position, nor = g.attributes.normal;
   const out = new Float32Array(pos.count * 3);
@@ -40,59 +40,49 @@ export function torchModel(lit: boolean): THREE.BufferGeometry {
   return bake(pole, { base: "#a5784f", warm: (p, n) => Math.max(0, p.y - 0.9) * 0.32 * (0.5 + 0.5 * Math.max(0, n.y)) + (p.y > 1.66 ? 0.5 : 0) });
 }
 
-export function cypressModel(): THREE.BufferGeometry {
-  const cones: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6;
-    const cone = new THREE.ConeGeometry(0.92 * Math.pow(1 - t * 0.8, 0.8), 2.3 - t * 0.5, 9, 2, true);
-    const p = cone.attributes.position;
-    for (let v = 0; v < p.count; v++) {
-      const k = 0.78 + 0.44 * hash(Math.round(p.getX(v) * 9) + i * 7 + 20, Math.round(p.getZ(v) * 9) + 20);
-      p.setX(v, p.getX(v) * k);
-      p.setZ(v, p.getZ(v) * k);
-    }
-    cones.push(cone.rotateY(i * 1.3).translate((hash(i, 3) - 0.5) * 0.12, 1.4 + i * 0.86, 0));
-  }
-  const g = mergeGeometries(cones)!;
-  g.computeVertexNormals();
-  return bake(g, { base: "#4f6f58", grain: 0.35 });
-}
-
-export function oliveModel(): THREE.BufferGeometry {
-  const blobs: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.14, 0.26, 1.5, 7, 1, true).translate(0, 0.7, 0).toNonIndexed()];
-  for (let i = 0; i < 7; i++) {
-    const g = new THREE.IcosahedronGeometry(0.72 + hash(i, 9) * 0.4, 1);
+/** Weathered marble beside the road: a gravestone, a standing column, a broken one and a fallen drum. */
+export function ruinModels(): THREE.BufferGeometry[] {
+  const flutes = 16;
+  const shaft = (tall: number, foot: number, broken: number) => {
+    const g = new THREE.CylinderGeometry(1, 1, tall, flutes * 2, 5).translate(0, tall / 2, 0);
     const p = g.attributes.position;
-    for (let v = 0; v < p.count; v++) {
-      const k = 0.8 + 0.4 * hash(Math.round(p.getX(v) * 7) + 30 + i, Math.round(p.getY(v) * 7) + Math.round(p.getZ(v) * 5) + 40);
-      p.setXYZ(v, p.getX(v) * k, p.getY(v) * k * 0.78, p.getZ(v) * k);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = p.getY(i), far = Math.hypot(x, z);
+      const a = Math.atan2(z, x);
+      const r = far < 0.01 ? 0 : foot * (1 - 0.05 * y) * (1 - 0.1 * Math.abs(Math.sin((a * flutes) / 2)));
+      const top = y > tall - 0.01 ? broken * (0.6 * Math.cos(a - 1) + 0.5 * noise(a * 2 + 9, 3)) * (far < 0.01 ? 0.3 : 1) : 0;
+      p.setXYZ(i, Math.cos(a) * r, y - top, Math.sin(a) * r);
     }
-    const a = i * 0.9;
-    blobs.push(g.translate(Math.cos(a) * 0.85 * (i ? 1 : 0), 1.8 + hash(i, 12) * 0.75, Math.sin(a) * 0.85 * (i ? 1 : 0)));
-  }
-  const g = mergeGeometries(blobs)!;
-  g.computeVertexNormals();
-  return bake(g, { base: "#7f8c66", grain: 0.35 });
+    g.computeVertexNormals();
+    return g;
+  };
+  const block = (w: number, h: number, d: number, y: number) => new THREE.BoxGeometry(w, h, d, 3, 3, 1).translate(0, y + h / 2, 0);
+  const roof = new THREE.ExtrudeGeometry(new THREE.Shape([[-0.72, 0], [0.72, 0], [0, 0.42]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.36, bevelEnabled: false }).translate(0, 2.32, -0.18);
+  const join = (...parts: THREE.BufferGeometry[]) => bake(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!, { base: "#ffffff", grain: 0.2, keepUv: true });
+  return [
+    join(block(1.5, 0.3, 0.7, -0.05), block(1.14, 2.1, 0.26, 0.25), roof),
+    join(block(1.35, 0.28, 1.35, -0.05), shaft(4.1, 0.46, 0).translate(0, 0.22, 0), new THREE.CylinderGeometry(0.66, 0.44, 0.26, 20).translate(0, 4.4, 0), block(1.4, 0.24, 1.4, 4.5)),
+    join(block(1.35, 0.28, 1.35, -0.05), shaft(1.9, 0.46, 0.5).translate(0, 0.22, 0)),
+    join(shaft(1.1, 0.46, 0.12).rotateZ(Math.PI / 2).translate(0.5, 0.36, 0)),
+  ];
 }
 
-export function rockModel(): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(1, 2);
-  const p = g.attributes.position;
-  for (let v = 0; v < p.count; v++) {
-    const k = 0.68 + 0.6 * noise(p.getX(v) * 1.6 + 5, p.getY(v) * 1.6 + p.getZ(v) * 1.9 + 5);
-    p.setXYZ(v, p.getX(v) * k * 1.25, p.getY(v) * k * 0.72, p.getZ(v) * k);
-  }
-  g.computeVertexNormals();
-  return bake(g, { base: "#a3a59c", grain: 0.25 });
-}
+export type Model = {
+  gateLit: THREE.BufferGeometry; gateDark: THREE.BufferGeometry; rocks: THREE.BufferGeometry[];
+  stoneMap: THREE.Texture; blocksMap: THREE.Texture; rockMap: THREE.Texture; plantMap: THREE.Texture;
+  groundMap: THREE.Texture; pavingMap: THREE.Texture; sandMap: THREE.Texture;
+};
+export type Temple = { stone: THREE.BufferGeometry; blocks: THREE.BufferGeometry };
 
-export type Model = { stone: THREE.BufferGeometry; blocks: THREE.BufferGeometry; gateLit: THREE.BufferGeometry; gateDark: THREE.BufferGeometry; stoneMap: THREE.Texture; blocksMap: THREE.Texture };
+async function unpack(name: string): Promise<ArrayBuffer> {
+  const response = await fetch(`/road/${name}.bin`);
+  if (!response.ok || !response.body) throw new Error(`${name}: ${response.status}`);
+  return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
 
 /** Reads a building made by scripts/bake-models.ts, with its light already worked in. */
 async function building(name: string): Promise<THREE.BufferGeometry> {
-  const response = await fetch(`/road/${name}.bin`);
-  if (!response.ok || !response.body) throw new Error(`${name}: ${response.status}`);
-  const data = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const data = await unpack(name);
   const [points, corners] = new Uint32Array(data, 0, 2);
   const metres = (from: number, count: number) => Float32Array.from(new Int16Array(data, from, count), (v) => v / 1000);
   const g = new THREE.BufferGeometry();
@@ -104,16 +94,50 @@ async function building(name: string): Promise<THREE.BufferGeometry> {
   return g;
 }
 
+/** Six stones in one file: counts first, then points, picture places and corners of each. */
+async function stones(): Promise<THREE.BufferGeometry[]> {
+  const data = await unpack("rocks");
+  const [count] = new Uint32Array(data, 0, 1);
+  const sizes = new Uint32Array(data, 4, count * 2);
+  let at = 4 + count * 8;
+  return Array.from({ length: count }, (_, i) => {
+    const points = sizes[i * 2], corners = sizes[i * 2 + 1];
+    const numbers = Float32Array.from(new Int16Array(data, at, points * 5), (v) => v / 8000);
+    at += points * 10;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(numbers.slice(0, points * 3), 3));
+    g.setAttribute("uv", new THREE.BufferAttribute(numbers.slice(points * 3), 2));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(data, at, corners), 1));
+    at += corners * 2;
+    return g;
+  });
+}
+
+/** Unpacked away from the page's own work, so loading a stage does not make taps wait. */
+export async function picture(name: string, { repeat = false, flip = true, sharp = 4 } = {}) {
+  const response = await fetch(`/road/${name}`);
+  if (!response.ok) throw new Error(`${name}: ${response.status}`);
+  const image = await createImageBitmap(await response.blob(), { imageOrientation: flip ? "flipY" : "from-image", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const map = new THREE.Texture(image);
+  if (repeat) map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.flipY = false; // already turned
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = sharp;
+  map.needsUpdate = true;
+  return map;
+}
+
 export async function loadModels(): Promise<Model> {
-  const stoneFrom = async (name: string) => {
-    const map = await new THREE.TextureLoader().loadAsync(`/road/${name}.jpg`);
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 4;
-    return map;
-  };
-  const [stone, blocks, gateLit, gateDark, stoneMap, blocksMap] = await Promise.all([
-    building("temple-stone"), building("temple-blocks"), building("gate-lit"), building("gate-dark"), stoneFrom("stone"), stoneFrom("blocks"),
+  const tile = { repeat: true };
+  const [gateLit, gateDark, rocks, stoneMap, blocksMap, rockMap, plantMap, groundMap, pavingMap, sandMap] = await Promise.all([
+    building("gate-lit"), building("gate-dark"), stones(), picture("stone.jpg", tile), picture("blocks.jpg", tile),
+    picture("rocks.webp", { flip: false }), picture("plants.webp"), picture("ground.webp", { ...tile, flip: false }), picture("paving.webp", { ...tile, flip: false, sharp: 8 }), picture("sand.webp", { ...tile, flip: false }),
   ]);
-  return { stone, blocks, gateLit, gateDark, stoneMap, blocksMap };
+  return { gateLit, gateDark, rocks, stoneMap, blocksMap, rockMap, plantMap, groundMap, pavingMap, sandMap };
+}
+
+/** Nearly 1 MB, and only visible in the last stages. */
+export async function loadTemple(): Promise<Temple> {
+  const [stone, blocks] = await Promise.all([building("temple-stone"), building("temple-blocks")]);
+  return { stone, blocks };
 }

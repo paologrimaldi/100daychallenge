@@ -10,6 +10,11 @@ main.page.roomy { gap: 2.25rem; }
 .hero { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; overflow: hidden; background: linear-gradient(var(--night), var(--ridge) 45%, var(--hill) 46%, var(--night)); }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; touch-action: pan-y; }
 .scene[data-ready] { opacity: 1; }
+.scene-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.company { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.company span { position: absolute; translate: -50% -100%; padding: 0 .5rem; border-radius: 1rem; font-size: .9375rem; background: color-mix(in srgb, var(--night) 70%, transparent); }
+.skip { position: absolute; z-index: 1; right: 1.25rem; bottom: max(1.5rem, env(safe-area-inset-bottom)); min-height: 3rem; padding: 0 1.25rem; border: 0; border-radius: 1.5rem; background: color-mix(in srgb, var(--night) 75%, transparent); color: var(--marble); font: inherit; cursor: pointer; }
+.hero:has(.skip) .hero-words, .hero:has(.skip) .hero-top { opacity: 0; pointer-events: none; transition: opacity .6s; }
 .hero-top, .hero-words { position: relative; padding-inline: max(1.25rem, env(safe-area-inset-left)); }
 .hero-top > *, .hero-words > * { width: min(100%, 30rem); margin-inline: auto; }
 .hero-top { padding-top: max(.75rem, env(safe-area-inset-top)); padding-bottom: 1.5rem; background: linear-gradient(color-mix(in srgb, var(--night) 72%, transparent), transparent); }

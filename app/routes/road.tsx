@@ -5,7 +5,7 @@ import { follows, personOf, roadAt, zonesOf } from "../../workers/data.ts";
 import { isBlocked, journalsOf, moodsOf } from "../../workers/gates.ts";
 import { requestContext } from "../context.ts";
 import { post } from "../days/here.ts";
-import { flames, show, standingOf } from "../days/view.ts";
+import { flames, pastOf, show, standingOf } from "../days/view.ts";
 import { useWords, words } from "../i18n/index.ts";
 import { langOf } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
@@ -58,7 +58,7 @@ export default function FriendRoad({ loaderData }: Route.ComponentProps) {
   return (
     <main>
       <section className="hero">
-        <RoadView day={day} />
+        <RoadView day={day} past={pastOf(s)} moods={loaderData.moods} />
         <div className="hero-top">{member ? <BackBar to={mine ? "/" : "/friends"} /> : <nav className="bar"><a href="/"><Wordmark /></a><LanguageSwitch /></nav>}</div>
         <div className="hero-words">
           <h1>{t.friend.title(road.name)}</h1>

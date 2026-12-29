@@ -23,94 +23,29 @@ export const glowTexture = () =>
     ctx.fillRect(0, 0, 128, 128);
   });
 
-/** Four moments of one fire, side by side, so neighbours never burn in step. */
-export const FIRES = 4;
-export const flameTexture = () =>
-  sheet(128 * FIRES, 256, (ctx) => {
-    for (let f = 0; f < FIRES; f++) {
-      const layers: [string, number, number][] = [
-        ["rgba(255,92,18,.55)", 1, 12], ["rgba(255,140,36,.9)", 0.8, 6], ["rgba(255,196,92,1)", 0.56, 5], ["rgba(255,246,214,1)", 0.33, 4],
-      ];
-      for (const [colour, size, blur] of layers) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(f * 128, 0, 128, 256);
-        ctx.clip();
-        // Safari has no canvas blur filter, so only the soft shadow of an off-screen shape is drawn.
-        ctx.shadowBlur = blur * 2;
-        ctx.shadowColor = colour;
-        ctx.shadowOffsetX = 2000;
-        ctx.translate(f * 128 + 64 - 2000, 236);
-        ctx.scale(size, size);
-        const lean = [-13, 10, 5, -6][f];
-        const tall = [206, 190, 212, 180][f];
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(-58, -8, -50, -78, -22 + lean * 0.4, -112);
-        ctx.bezierCurveTo(-12 + lean, -140, -4 + lean, -168, lean, -tall);
-        ctx.bezierCurveTo(14 + lean, -160, 30 + lean, -128, 38 - lean * 0.5, -96);
-        ctx.bezierCurveTo(56, -52, 46, -6, 0, 0);
-        ctx.fillStyle = "#000";
-        ctx.fill();
-        ctx.restore();
-      }
+/** Soft random clouds that repeat without a seam: the raw material of fire, water and sky. */
+export function noiseTexture() {
+  const size = 128, data = new Uint8Array(size * size * 4);
+  const cell = (n: number, x: number, y: number, f: number) => hash((((x % f) + f) % f) + n * 17 + 1, (((y % f) + f) % f) + n * 31 + 1);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let sum = 0, part = 0.53;
+    for (let o = 0; o < 4; o++) {
+      const f = 6 << o, u = (x / size) * f, v = (y / size) * f, i = Math.floor(u), j = Math.floor(v);
+      const a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j));
+      const top = cell(o, i, j, f) * (1 - a) + cell(o, i + 1, j, f) * a, low = cell(o, i, j + 1, f) * (1 - a) + cell(o, i + 1, j + 1, f) * a;
+      sum += part * (top * (1 - b) + low * b);
+      part *= 0.5;
     }
-  });
-
-/** Irregular paving, drawn as cells around scattered points; it tiles in both directions. */
-export const pavingTexture = () =>
-  sheet(256, 512, (ctx, w, h) => {
-    const cols = 5, rows = 11;
-    const pts: [number, number, number][] = [];
-    for (let r = -1; r <= rows; r++)
-      for (let c = -1; c <= cols; c++) {
-        const cc = (c + cols) % cols, rr = (r + rows) % rows;
-        pts.push([
-          (c + 0.5 + (r & 1 ? 0.25 : -0.25) + (hash(cc + 3, rr + 5) - 0.5) * 0.5) * (w / cols),
-          (r + 0.5 + (hash(cc + 11, rr + 7) - 0.5) * 0.55) * (h / rows),
-          hash(cc + 21, rr + 17),
-        ]);
-      }
-    const img = ctx.createImageData(w, h);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        let a = 1e9, b = 1e9, tone = 0;
-        for (const [px, py, t] of pts) {
-          const d = Math.hypot(x - px, (y - py) * 1.05);
-          if (d < a) { b = a; a = d; tone = t; } else if (d < b) b = d;
-        }
-        const edge = Math.min(1, (b - a) / 7);
-        const round = 0.8 + 0.2 * Math.min(1, (b - a) / 22);
-        const grain = 0.9 + 0.2 * hash(x * 1.7 + 1, y * 1.3 + 1);
-        const v = (0.24 + 0.76 * edge * edge) * round * grain * (0.74 + 0.3 * tone);
-        const side = Math.min(x, w - x) / w;
-        const i = (y * w + x) * 4;
-        img.data[i] = 232 * v;
-        img.data[i + 1] = 220 * v;
-        img.data[i + 2] = 197 * v;
-        img.data[i + 3] = 255 * Math.min(1, Math.max(0, (side - 0.012 - 0.05 * hash(Math.floor(y / 9), x < w / 2 ? 1 : 2)) * 26));
-      }
-    ctx.putImageData(img, 0, 0);
-  }, true);
-
-export const groundTexture = () =>
-  sheet(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = "#86897a";
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 15000; i++) {
-      const x = hash(i, 1) * w, y = hash(i, 2) * h, v = hash(i, 3);
-      ctx.strokeStyle = v > 0.5 ? `rgba(226,218,176,${0.1 + v * 0.22})` : `rgba(28,34,24,${0.12 + v * 0.4})`;
-      ctx.lineWidth = 0.6 + hash(i, 4) * 1.3;
-      const lean = (hash(i, 5) - 0.5) * 7, tall = 3 + hash(i, 6) * 9;
-      for (const ox of [0, x > w - 8 ? -w : x < 8 ? w : 0])
-        for (const oy of [0, y > h - 14 ? -h : y < 14 ? h : 0]) {
-          ctx.beginPath();
-          ctx.moveTo(x + ox, y + oy);
-          ctx.lineTo(x + ox + lean, y + oy - tall);
-          ctx.stroke();
-        }
-    }
-  }, true);
+    data.fill(Math.min(255, Math.max(0, 128 + (sum - 0.5) * 400)), (y * size + x) * 4, (y * size + x) * 4 + 4);
+  }
+  const map = new THREE.DataTexture(data, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
 
 /** What waits past the next gate: morning over the sea. */
 export const glimpseTexture = () =>
@@ -157,19 +92,4 @@ export const mistTexture = () =>
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
-  });
-
-/** Night overhead, the last light of dusk behind Athens. The sand-green step keeps blue and gold from mixing into mauve. */
-export const skyTexture = () =>
-  sheet(16, 512, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#06131f");
-    g.addColorStop(0.26, "#0c2435");
-    g.addColorStop(0.4, "#1d485a");
-    g.addColorStop(0.46, "#87866c");
-    g.addColorStop(0.495, "#e3a75c");
-    g.addColorStop(0.53, "#46665f");
-    g.addColorStop(1, "#173a40");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
   });
