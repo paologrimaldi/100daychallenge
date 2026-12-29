@@ -6,6 +6,8 @@ export default [
   route("in", "routes/sign-in.tsx"),
   route("log", "routes/log.tsx"),
   route("friends", "routes/friends.tsx"),
+  route("book", "routes/book.tsx"),
+  route("listen/:voice", "routes/listen.tsx"),
   route("settings", "routes/settings.tsx"),
   route("privacy", "routes/privacy.tsx"),
   route("terms", "routes/terms.tsx"),
@@ -21,5 +23,6 @@ export default [
   route("lab/share", "routes/lab-share.tsx"),
   route("lab/reminders", "routes/lab-reminders.tsx"),
   route("lab/book", "routes/lab-book.tsx"),
+  route("lab/import", "routes/lab-import.tsx"),
   route("lab/road", "routes/lab-road.tsx"),
 ] satisfies RouteConfig;

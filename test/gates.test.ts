@@ -7,6 +7,9 @@ import { dutiesAt, noticeFor, sendDueReminders } from "../workers/reminders.ts";
 import { hear, keepVoice, pieceOf, playVoice, soundOf } from "../workers/voice.ts";
 import { d1 } from "./d1.ts";
 
+// Printing needs Cloudflare; nothing here gets that far.
+vi.mock("../workers/book/start.ts", () => ({ startPrinting: async () => {} }));
+
 const gt = (text: string) => Date.parse(`${text.replace(" ", "T")}:00-06:00`);
 const START = "2027-01-04";
 let db: D1Database;

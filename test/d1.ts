@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-/** Just enough of D1 on top of Node's own SQLite, with every migration applied. */
+/** Just enough of D1 on top of Node's own SQLite. */
 export function d1(): D1Database {
   const db = new DatabaseSync(":memory:");
   const folder = new URL("../migrations/", import.meta.url);
@@ -11,7 +11,7 @@ export function d1(): D1Database {
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => ({ meta: { changes: db.prepare(sql).run(...args).changes } }),
-    now: () => (/^\s*(SELECT|WITH)/i.test(sql) ? { results: db.prepare(sql).all(...args) } : (db.prepare(sql).run(...args), { results: [] })),
+    now: () => (/^\s*(SELECT|WITH)/i.test(sql) ? { results: db.prepare(sql).all(...args) } : ({ results: [], meta: { changes: db.prepare(sql).run(...args).changes } })),
   });
   return { prepare, batch: async (list: any[]) => list.map((s) => s.now()) } as unknown as D1Database;
 }

@@ -1,5 +1,6 @@
 /** The addresses for the oath, gates, circles, calls and safety. Called from api.ts once the request is known to come from our own pages. */
 import { isDay } from "../app/days/rules.ts";
+import { renewBook } from "./book/order.ts";
 import * as data from "./data.ts";
 import * as gates from "./gates.ts";
 import { take } from "./limits.ts";
@@ -16,7 +17,7 @@ export const pages = (value: unknown, most: number) =>
   typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most) : "";
 
 /** For people who may not have an account: witnesses and anyone reporting a page. */
-export async function handleOpen(request: Request, env: Env, path: string, me: string | null): Promise<Response | null> {
+export async function handleOpen(request: Request, env: Env, path: string, me: string | null, origin: string): Promise<Response | null> {
   if (path !== "/api/sign" && path !== "/api/report") return null;
   const body = await request.json<Body>().catch(() => ({}) as Body);
   const from = me ?? request.headers.get("cf-connecting-ip") ?? "here";
@@ -26,8 +27,9 @@ export async function handleOpen(request: Request, env: Env, path: string, me: s
     if (!name || !words) return no(400, "words");
     if (!(await take(env.DB, `sign:${from}`, 20, 3600))) return no(429, "slow-down");
     const journeyId = await gates.sign(env.DB, String(body.token), name, words);
-    // The book thread hooks in here: a finished book is made again with the new signature.
-    return journeyId ? yes() : no(404, "witness");
+    if (!journeyId) return no(404, "witness");
+    await renew(env, journeyId, origin);
+    return yes();
   }
   const words = line(body.words, 500);
   if (!words || !isDay(body.day)) return no(400, "words");
@@ -37,6 +39,9 @@ export async function handleOpen(request: Request, env: Env, path: string, me: s
   await report(env, me, `day ${road.journey.id} ${body.day}`, words);
   return yes();
 }
+
+/** A finished book is made again. If that fails, what was written is still kept. */
+const renew = (env: Env, journeyId: string, origin: string) => renewBook(env, journeyId, origin).catch((e) => console.error("book", e));
 
 async function report(env: Env, me: string | null, about: string, words: string): Promise<void> {
   await gates.addReport(env.DB, me, about, words);
@@ -92,6 +97,7 @@ export async function handleGates(env: Env, path: string, body: Body, mine: data
       const mood = gates.isMood(body.mood) ? body.mood : null;
       if (!words && !mood && !(await gates.journalAt(db, journey.id, gate))?.voice) return no(400, "empty");
       await gates.saveJournal(db, journey.id, gate, { words, mood, shared: body.shared === true });
+      if (mine.standing.complete) await renew(env, journey.id, origin);
       return yes();
     }
     case "/api/journal/silence":

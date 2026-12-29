@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { bookWords } from "../app/i18n/book.ts";
 import { langOf, words } from "../app/i18n/index.ts";
 import { summarise } from "../app/road/start.ts";
 
@@ -19,6 +20,7 @@ test("no text is empty in either language", () => {
     else expect(value).toMatch(/\S/);
   };
   check(words);
+  check(bookWords);
 });
 test("the slowest moments are not hidden by the average", () => {
   const m = summarise([...Array(95).fill(16), ...Array(5).fill(100)]);

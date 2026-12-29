@@ -6,6 +6,7 @@ import { blockedBy } from "../../workers/gates.ts";
 import { requestContext } from "../context.ts";
 import { post } from "../days/here.ts";
 import { forgetEverything } from "../days/outbox.ts";
+import { useBookWords } from "../i18n/book.ts";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
 import { InstallGuide } from "../parts/install.tsx";
@@ -22,6 +23,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 export default function Settings({ loaderData }: Route.ComponentProps) {
   const { t, lang } = useWords();
+  const b = useBookWords().everything;
   const [slug, setSlug] = useState(loaderData.slug);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -58,6 +60,11 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
         </button>
       </section>
       <Blocked first={loaderData.blocked} />
+      <section className="stack">
+        <h2>{b.title}</h2>
+        <p className="soft">{b.text}</p>
+        <a className="button quiet" href="/api/everything" download>{b.get}</a>
+      </section>
       <section className="stack">
         <h2>{t.settings.account}</h2>
         <button type="button" className="button quiet" onClick={() => leave("/api/auth/sign-out")}>{t.settings.out}</button>

@@ -8,6 +8,7 @@ import { numberOf } from "../days/rules.ts";
 import { langOf, useWords, words } from "../i18n/index.ts";
 import { Flame } from "../lab/ui.tsx";
 import { CheerForm, CheerList, ReportPage } from "../parts/cheers.tsx";
+import { FixLine } from "../parts/fix-line.tsx";
 import { BackBar } from "../parts/nav.tsx";
 import { ShareDay } from "../parts/share-day.tsx";
 
@@ -17,9 +18,13 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   const day = road?.days.find((d) => d.date === params.date);
   if (!road || !day || (await isBlocked(env.DB, road.person.id, me))) throw data(null, { status: 404 });
   const { line, photo, late, date } = day;
+  const { attempt, number } = numberOf(date, road.standing.attempts)!;
   return {
     slug: road.journey.slug, name: road.person.name, habit: road.journey.habit,
-    day: { line, photo, late: !!late, date }, number: numberOf(date, road.standing.attempts)!.number,
+    day: { line, photo, late: !!late, date }, number,
+    before: road.days.filter((d) => d.date < attempt.first).length,
+    // The arrival picture is made of the whole road.
+    road: number === 100 ? attempt.days.map((date) => road.days.find((d) => d.date === date)?.photo ?? null) : [],
     // Visitors do not need to know who has an account.
     cheers: (await cheersOf(env.DB, road.journey.id, date)).map((c) => (road.person.id === me ? c : { ...c, known: 0 })),
     mine: road.person.id === me,
@@ -42,6 +47,7 @@ export const meta: Route.MetaFunction = ({ loaderData: d }) => {
 
 export default function DayPage({ loaderData: d }: Route.ComponentProps) {
   const { t, lang } = useWords();
+  const [line, setLine] = useState(d.day.line);
   const [cheers, setCheers] = useState(d.cheers);
   const date = new Date(`${d.day.date}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -49,14 +55,15 @@ export default function DayPage({ loaderData: d }: Route.ComponentProps) {
     <main className="page">
       <BackBar to={d.mine ? "/" : `/r/${d.slug}`} label={d.mine ? t.nav.home : t.friend.title(d.name)} />
       <figure className="day">
-        {d.day.photo ? <img src={`/photo/${d.day.photo}/screen.jpg`} alt={d.day.line || t.days.day(d.number)} /> : <div className="day-flame"><Flame /></div>}
+        {d.day.photo ? <img src={`/photo/${d.day.photo}/screen.jpg`} alt={line || t.days.day(d.number)} /> : <div className="day-flame"><Flame /></div>}
         <figcaption className="stack">
           <h1>{t.days.day(d.number)}</h1>
-          {d.day.line && <p className="line">{d.day.line}</p>}
+          {line && <p className="line">{line}</p>}
           <p className="soft">{date}{d.day.late && ` · ${t.days.late}`}</p>
         </figcaption>
       </figure>
-      {d.mine && <ShareDay day={d.day} number={d.number} slug={d.slug} />}
+      {d.mine && <ShareDay day={{ photo: d.day.photo, line }} number={d.number} slug={d.slug} before={d.before} road={d.road} />}
+      {d.mine && <FixLine slug={d.slug} day={d.day.date} line={line} photo={!!d.day.photo} onSaved={setLine} />}
       <section className="stack">
         <h2>{t.cheer.title}</h2>
         {cheers.length

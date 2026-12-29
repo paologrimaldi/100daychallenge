@@ -35,7 +35,7 @@ export function payloadFor(notice: Notice) {
       lang: notice.lang,
       navigate: notice.navigate,
       tag: notice.tag ?? "daily",
-      app_badge: "1",
+      ...(!notice.tag && { app_badge: "1" }),
     },
   };
 }

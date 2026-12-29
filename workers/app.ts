@@ -2,10 +2,12 @@ import { createRequestHandler, RouterContextProvider } from "react-router";
 import { requestContext } from "../app/context.ts";
 import { handleApi } from "./api.ts";
 import { handleAuth, personIdOf } from "./auth.ts";
+import { handleBook } from "./book/api.ts";
 import { handleLabApi } from "./lab/api.ts";
 import { labGate } from "./lab/gate.ts";
 import { sendDueReminders } from "./reminders.ts";
 
+export { BookPrinter } from "./book/printer.ts";
 export { TestBook } from "./lab/book.ts";
 export { TestReminder } from "./lab/reminder.ts";
 
@@ -24,6 +26,8 @@ export default {
       if (answer) return answer;
     }
     if (url.pathname.startsWith("/api/auth/")) return handleAuth(request, url, env);
+    const book = await handleBook(request, url, env);
+    if (book) return book;
     const answer = await handleApi(request, url, env);
     if (answer) return answer;
     const context = new RouterContextProvider();
