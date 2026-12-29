@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as data from "../workers/data.ts";
@@ -8,7 +8,8 @@ import { noticeFor } from "../workers/reminders.ts";
 /** Just enough of D1 on top of Node's own SQLite. */
 function d1(): D1Database {
   const db = new DatabaseSync(":memory:");
-  db.exec("PRAGMA foreign_keys = ON;" + readFileSync(new URL("../migrations/0001_start.sql", import.meta.url), "utf8"));
+  const folder = new URL("../migrations/", import.meta.url);
+  db.exec("PRAGMA foreign_keys = ON;" + readdirSync(folder).sort().map((f) => readFileSync(new URL(f, folder), "utf8")).join("\n"));
   const prepare = (sql: string, args: any[] = []): any => ({
     bind: (...next: any[]) => prepare(sql, next),
     first: async () => db.prepare(sql).get(...args) ?? null,
