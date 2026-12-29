@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { redirect } from "react-router";
 import type { Route } from "./+types/sign-in";
 import { requestContext } from "../context.ts";
+import { Wordmark } from "../parts/wordmark.tsx";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
 import { CodeForm, requestCode } from "../parts/email-code.tsx";
@@ -31,7 +32,7 @@ export default function SignIn() {
 
   return (
     <main className="page">
-      <nav className="bar"><a href="/">{t.name}</a><LanguageSwitch /></nav>
+      <nav className="bar"><a href="/"><Wordmark /></a><LanguageSwitch /></nav>
       {asked
         ? <CodeForm email={email.trim()} onIn={async () => location.replace("/")} onChange={() => setAsked(false)} />
         : (

@@ -6,6 +6,7 @@ import { requestContext } from "../context.ts";
 import { post, zoneHere } from "../days/here.ts";
 import { dropDraft, keepDay, keepDraft, readDraft, send, type Draft } from "../days/outbox.ts";
 import { dayAt } from "../days/rules.ts";
+import { Wordmark } from "../parts/wordmark.tsx";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
 import { CodeForm, requestCode } from "../parts/email-code.tsx";
@@ -83,7 +84,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
       <nav className="bar">
         {draft.step > 0
           ? <button type="button" className="plain" onClick={() => change({ step: Math.max(0, draft.step - 1) })}>{t.nav.back}</button>
-          : <a href="/">{t.name}</a>}
+          : <a href="/"><Wordmark /></a>}
         <LanguageSwitch />
       </nav>
 
