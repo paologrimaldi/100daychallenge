@@ -1,0 +1,10 @@
+node_modules/
+build/
+.react-router/
+.cloudflare/
+.wrangler/
+.lab/
+.env*
+.dev.vars*
+*.log
+.DS_Store
