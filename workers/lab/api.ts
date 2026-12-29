@@ -1,4 +1,7 @@
-import { renderTestBook } from "../../app/book/render.ts";
+import { pickPaper } from "../../app/book/contents.ts";
+import { sampleBook } from "../../app/book/sample.ts";
+import { bookPage } from "../book/page.ts";
+import { importDay } from "../book/import.ts";
 import { pickLang, words } from "../../app/i18n/index.ts";
 import { bookKey } from "./book.ts";
 import { isPushService, publicKeyOf } from "./push.ts";
@@ -78,9 +81,10 @@ export async function handleLabApi(
   }
 
   if (is("GET", "/api/lab/book/print")) {
-    const paper = url.searchParams.get("paper") === "a4" ? "a4" : "letter";
-    return new Response(renderTestBook(pickLang(url.searchParams.get("lang")), paper), {
-      headers: { "Content-Type": "text/html; charset=utf-8" },
+    const lang = pickLang(url.searchParams.get("lang"));
+    return bookPage(sampleBook(lang), {
+      lang, paper: pickPaper(url.searchParams.get("paper")), preview: url.searchParams.has("preview"), origin: url.origin,
+      photo: (id) => `/api/lab/photo/${id}`,
     });
   }
 
@@ -116,6 +120,8 @@ export async function handleLabApi(
       return bad("no such book", 404);
     }
   }
+
+  if (is("POST", "/api/lab/import")) return importDay(request, url, env);
 
   return bad("not found", 404);
 }
