@@ -1,14 +1,17 @@
 import { Link } from "react-router";
+import { useBookWords } from "../i18n/book.ts";
 import { useWords } from "../i18n/index.ts";
 import { Flame, LanguageSwitch } from "../lab/ui.tsx";
 
 export default function Lab() {
   const { t } = useWords();
+  const b = useBookWords();
   const tests = [
     ["share", t.lab.share, t.lab.shareWhy],
     ["reminders", t.lab.reminders, t.lab.remindersWhy],
     ["book", t.lab.book, t.lab.bookWhy],
     ["road", t.lab.road, t.lab.roadWhy],
+    ["import", b.import.title, b.import.intro],
   ];
   return (
     <main className="page">

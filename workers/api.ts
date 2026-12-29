@@ -3,14 +3,15 @@ import { isDay, isZone } from "../app/days/rules.ts";
 import { pickLang } from "../app/i18n/index.ts";
 import { personIdOf } from "./auth.ts";
 import * as data from "./data.ts";
+import { bookFilesOf } from "./book/order.ts";
 import { isPushService, publicKeyOf, type Subscription } from "./lab/push.ts";
 import { take } from "./limits.ts";
 
-const SIZES = { print: 6_000_000, screen: 2_000_000, thumb: 300_000 } as const;
-type Size = keyof typeof SIZES;
+export const SIZES = { print: 6_000_000, screen: 2_000_000, thumb: 300_000 } as const;
+export type Size = keyof typeof SIZES;
 
-const no = (status: number, why: string) => Response.json({ why }, { status });
-const text = (value: unknown, most: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "");
+export const no = (status: number, why: string) => Response.json({ why }, { status });
+export const text = (value: unknown, most: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "");
 
 export async function handleApi(request: Request, url: URL, env: Env): Promise<Response | null> {
   const path = url.pathname;
@@ -32,8 +33,10 @@ export async function handleApi(request: Request, url: URL, env: Env): Promise<R
   if (path === "/api/journey") return start(env, me, body);
   if (path === "/api/leave") {
     const photos = await data.photosOf(env.DB, me);
+    const books = await bookFilesOf(env.DB, me);
     await data.removePerson(env.DB, me);
     await erase(env, photos);
+    if (books.length) await env.MEDIA.delete(books);
     return Response.json({ ok: true });
   }
 
@@ -103,26 +106,12 @@ async function log(request: Request, env: Env, me: string): Promise<Response> {
   const zone = form.get("zone");
   if (isZone(zone)) mine = { ...mine, person: await data.arriveIn(env.DB, mine.person, zone, Date.now()) };
 
-  const files = {} as Record<Size, Blob>;
-  for (const size of Object.keys(SIZES) as Size[]) {
-    const file = form.get(size) as File | string | null;
-    if (!file || typeof file === "string") continue;
-    const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
-    if (file.size > SIZES[size] || head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return no(400, "photo");
-    files[size] = file;
-  }
-  const sent = Object.keys(files).length;
-  if (sent && sent !== 3) return no(400, "photo");
+  const files = await photosIn(form);
+  if (files === "bad") return no(400, "photo");
   const line = text(form.get("line"), 280);
-  if (!sent && !line && !mine.days.some((d) => d.date === date && d.photo)) return no(400, "empty");
+  if (!files && !line && !mine.days.some((d) => d.date === date && d.photo)) return no(400, "empty");
 
-  const photo = sent ? data.randomId() : null;
-  if (photo)
-    await Promise.all(
-      Object.entries(files).map(([size, file]) =>
-        env.MEDIA.put(`photos/${photo}/${size}.jpg`, file, { httpMetadata: { contentType: "image/jpeg" } }),
-      ),
-    );
+  const photo = files ? await keepPhoto(env, files) : null;
   const result = await data.logDay(env.DB, mine, { date, line, photo, madeAt: Number(form.get("madeAt")) || Date.now() });
   if (!result.ok) {
     if (photo) await erase(env, [photo]);
@@ -130,6 +119,30 @@ async function log(request: Request, env: Env, me: string): Promise<Response> {
   }
   if (result.oldPhoto) await erase(env, [result.oldPhoto]);
   return Response.json({ number: result.number, slug: result.road.journey.slug, complete: result.road.standing.complete });
+}
+
+/** The three copies of a photo from a form, nothing, or "bad" when they are not what the app sends. */
+export async function photosIn(form: FormData): Promise<Record<Size, Blob> | null | "bad"> {
+  const files = {} as Record<Size, Blob>;
+  for (const size of Object.keys(SIZES) as Size[]) {
+    const file = form.get(size) as File | string | null;
+    if (!file || typeof file === "string") continue;
+    const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
+    if (file.size > SIZES[size] || head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return "bad";
+    files[size] = file;
+  }
+  const sent = Object.keys(files).length;
+  return sent === 3 ? files : sent ? "bad" : null;
+}
+
+export async function keepPhoto(env: Env, files: Record<Size, Blob>): Promise<string> {
+  const photo = data.randomId();
+  await Promise.all(
+    Object.entries(files).map(([size, file]) =>
+      env.MEDIA.put(`photos/${photo}/${size}.jpg`, file, { httpMetadata: { contentType: "image/jpeg" } }),
+    ),
+  );
+  return photo;
 }
 
 async function cheer(request: Request, env: Env, me: string | null): Promise<Response> {
@@ -165,7 +178,7 @@ async function showPhoto(request: Request, env: Env, id: string, size: Size): Pr
   return "body" in object && object.body ? new Response(object.body as ReadableStream, { headers }) : new Response(null, { status: 304, headers });
 }
 
-async function erase(env: Env, photos: string[]): Promise<void> {
+export async function erase(env: Env, photos: string[]): Promise<void> {
   const keys = photos.flatMap((id) => Object.keys(SIZES).map((size) => `photos/${id}/${size}.jpg`));
   for (let i = 0; i < keys.length; i += 1000) await env.MEDIA.delete(keys.slice(i, i + 1000));
 }

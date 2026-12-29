@@ -1,7 +1,7 @@
 import { buildPushHTTPRequest } from "@pushforge/builder";
 
 export type Subscription = { endpoint: string; keys: { p256dh: string; auth: string } };
-export type Notice = { title: string; body: string; navigate: string; lang: string };
+export type Notice = { title: string; body: string; navigate: string; lang: string; tag?: string };
 
 /** Only real push services, so a made-up subscription cannot aim our server at other sites. */
 const PUSH_HOSTS = [
@@ -34,8 +34,8 @@ export function payloadFor(notice: Notice) {
       body: notice.body,
       lang: notice.lang,
       navigate: notice.navigate,
-      tag: "daily",
-      app_badge: "1",
+      tag: notice.tag ?? "daily",
+      ...(!notice.tag && { app_badge: "1" }),
     },
   };
 }
@@ -63,7 +63,7 @@ export async function sendPush(
       message: {
         payload: payloadFor(notice),
         adminContact: contact,
-        options: { ttl: 6 * 3600, urgency: "high", topic: "daily" },
+        options: { ttl: 6 * 3600, urgency: "high", topic: notice.tag ?? "daily" },
       },
     });
     const response = await fetch(endpoint, { method: "POST", headers, body });

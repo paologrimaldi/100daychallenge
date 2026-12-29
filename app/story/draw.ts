@@ -10,7 +10,7 @@ function roadPoint(day: number): [number, number] {
   return [110 + 860 * t, 1590 - 120 * t + Math.sin(t * Math.PI * 3) * 46];
 }
 
-function flame(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+export function flame(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   const s = size / 30;
   ctx.save();
   ctx.translate(x - 10 * s, y - 28 * s);
@@ -22,7 +22,7 @@ function flame(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.restore();
 }
 
-function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, strength: number) {
+export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, strength: number) {
   const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
   light.addColorStop(0, `rgba(255,170,80,${strength})`);
   light.addColorStop(1, "rgba(255,150,60,0)");

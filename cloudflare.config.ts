@@ -24,6 +24,7 @@ export default defineConfig({
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],
     exports: {
       TestReminder: exports.durableObject({ storage: "sqlite" }),
+      BookPrinter: exports.workflow({ name: "book" }),
       TestBook: exports.workflow({ name: "test-book" }),
     },
   },

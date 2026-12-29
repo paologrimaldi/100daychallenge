@@ -5,6 +5,7 @@ import { roadOf } from "../../workers/data.ts";
 import { requestContext } from "../context.ts";
 import { post } from "../days/here.ts";
 import { forgetEverything } from "../days/outbox.ts";
+import { useBookWords } from "../i18n/book.ts";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
 import { Tabs } from "../parts/nav.tsx";
@@ -20,6 +21,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 export default function Settings({ loaderData }: Route.ComponentProps) {
   const { t, lang } = useWords();
+  const b = useBookWords().everything;
   const [slug, setSlug] = useState(loaderData.slug);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -51,6 +53,11 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
         <button type="button" className="plain" onClick={async () => { const { ok, data } = await post("/api/address", {}); if (ok) { setSlug(data.slug); setCopied(false); } else setFailed(true); }}>
           {t.settings.replace}
         </button>
+      </section>
+      <section className="stack">
+        <h2>{b.title}</h2>
+        <p className="soft">{b.text}</p>
+        <a className="button quiet" href="/api/everything" download>{b.get}</a>
       </section>
       <section className="stack">
         <h2>{t.settings.account}</h2>

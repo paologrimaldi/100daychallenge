@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
+import { useBookWords } from "../i18n/book.ts";
 import { useWords } from "../i18n/index.ts";
 
 /** Full page loads on purpose: the saved copies of these pages open without a connection. */
-export function Tabs({ here }: { here: "home" | "friends" | "settings" }) {
+export function Tabs({ here }: { here: "home" | "friends" | "book" | "settings" }) {
   const { t } = useWords();
-  const tabs = [["home", "/"], ["friends", "/friends"], ["settings", "/settings"]] as const;
+  const names = { ...t.nav, book: useBookWords().tab };
+  const tabs = [["home", "/"], ["friends", "/friends"], ["book", "/book"], ["settings", "/settings"]] as const;
   return (
     <nav className="tabs" aria-label={t.nav.main}>
       {tabs.map(([key, to]) => (
-        <a key={key} href={to} aria-current={key === here ? "page" : undefined}>{t.nav[key]}</a>
+        <a key={key} href={to} aria-current={key === here ? "page" : undefined}>{names[key]}</a>
       ))}
     </nav>
   );
