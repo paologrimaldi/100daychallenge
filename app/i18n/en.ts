@@ -1,7 +1,7 @@
 export const en = {
   name: "100 Day Challenge",
   shortName: "100 Days",
-  otherLanguage: "Español",
+  language: "Language",
   home: {
     line: "One good habit. One hundred days. One road to Athens.",
     soon: "The road is being built.",

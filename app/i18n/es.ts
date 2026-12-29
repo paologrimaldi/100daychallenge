@@ -3,7 +3,7 @@ import type { Words } from "./en.ts";
 export const es: Words = {
   name: "100 Day Challenge",
   shortName: "100 días",
-  otherLanguage: "English",
+  language: "Idioma",
   home: {
     line: "Un buen hábito. Cien días. Un camino a Atenas.",
     soon: "El camino está en construcción.",
