@@ -1,7 +1,7 @@
 import { buildPushHTTPRequest } from "@pushforge/builder";
 
 export type Subscription = { endpoint: string; keys: { p256dh: string; auth: string } };
-export type Notice = { title: string; body: string; navigate: string; lang: string; tag?: string };
+export type Notice = { title: string; body: string; navigate: string; lang: string; /** Messages with the same tag replace each other. */ tag?: string };
 
 /** Only real push services, so a made-up subscription cannot aim our server at other sites. */
 const PUSH_HOSTS = [

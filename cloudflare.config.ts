@@ -10,6 +10,8 @@ export default defineConfig({
     domains: ["100daychallenge.app"],
     observability: { enabled: true },
     env: {
+      // Writes down what people say.
+      AI: bindings.ai(),
       BROWSER: bindings.browser(),
       DB: bindings.d1({ id: "0ec2d6de-4627-4400-9fb3-a173f3101518", name: "100daychallenge" }),
       EMAIL: bindings.sendEmail({ allowedSenderAddresses: ["codes@100daychallenge.app"] }),
@@ -19,6 +21,8 @@ export default defineConfig({
       VAPID_PRIVATE_JWK: bindings.secret(),
       AUTH_SECRET: bindings.secret(),
       TURNSTILE_SECRET: bindings.secret(),
+      // Where reports about cheers and pages are sent.
+      KEEPER_EMAIL: bindings.secret(),
     },
     // Looks for reminders that are due.
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],

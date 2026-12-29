@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { redirect } from "react-router";
+import { redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/sign-in";
 import { requestContext } from "../context.ts";
 import { Wordmark } from "../parts/wordmark.tsx";
@@ -14,6 +14,9 @@ export function loader({ context }: Route.LoaderArgs) {
 
 export default function SignIn() {
   const { t } = useWords();
+  // Someone invited to a circle goes back to it.
+  const to = useSearchParams()[0].get("to");
+  const after = to && /^\/circle\/[\w-]+$/.test(to) ? to : "/";
   const [email, setEmail] = useState("");
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -34,7 +37,7 @@ export default function SignIn() {
     <main className="page">
       <nav className="bar"><a href="/"><Wordmark /></a><LanguageSwitch /></nav>
       {asked
-        ? <CodeForm email={email.trim()} onIn={async () => location.replace("/")} onChange={() => setAsked(false)} />
+        ? <CodeForm email={email.trim()} onIn={async () => location.replace(after)} onChange={() => setAsked(false)} />
         : (
           <form className="stack roomy" onSubmit={ask}>
             <header className="stack"><h1>{t.code.signInTitle}</h1><p className="soft">{t.start.keepHint}</p></header>

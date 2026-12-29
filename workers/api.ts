@@ -3,9 +3,12 @@ import { isDay, isZone } from "../app/days/rules.ts";
 import { pickLang } from "../app/i18n/index.ts";
 import { personIdOf } from "./auth.ts";
 import * as data from "./data.ts";
+import { circleBy, isBlocked, joinCircle, leaveAllCircles, voicesOf } from "./gates.ts";
+import { handleGates, handleOpen, uploadJournal } from "./gates-api.ts";
 import { bookFilesOf } from "./book/order.ts";
 import { isPushService, publicKeyOf, type Subscription } from "./lab/push.ts";
 import { take } from "./limits.ts";
+import { eraseVoices, hear, keepVoice, playVoice } from "./voice.ts";
 
 export const SIZES = { print: 6_000_000, screen: 2_000_000, thumb: 300_000 } as const;
 export type Size = keyof typeof SIZES;
@@ -17,6 +20,8 @@ export async function handleApi(request: Request, url: URL, env: Env): Promise<R
   const path = url.pathname;
   const photo = path.match(/^\/photo\/([\w-]{22})\/(print|screen|thumb)\.jpg$/);
   if (photo && (request.method === "GET" || request.method === "HEAD")) return showPhoto(request, env, photo[1], photo[2] as Size);
+  const voice = path.match(/^\/voice\/([\w-]{22})$/);
+  if (voice && (request.method === "GET" || request.method === "HEAD")) return playVoice(request, env, voice[1]);
   if (!path.startsWith("/api/")) return null;
   if (path === "/api/push-key") return Response.json({ key: publicKeyOf(JSON.parse(env.VAPID_PRIVATE_JWK)) });
   if (request.method !== "POST") return no(405, "method");
@@ -26,17 +31,19 @@ export async function handleApi(request: Request, url: URL, env: Env): Promise<R
 
   const me = await personIdOf(request, env);
   if (path === "/api/cheer") return cheer(request, env, me);
+  const open = await handleOpen(request, env, path, me, url.origin);
+  if (open) return open;
   if (!me) return no(401, "signed-out");
   if (path === "/api/log") return log(request, env, me);
+  if (path === "/api/journal/voice") return uploadJournal(request, env, me);
 
   const body = await request.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
   if (path === "/api/journey") return start(env, me, body);
   if (path === "/api/leave") {
-    const photos = await data.photosOf(env.DB, me);
-    const books = await bookFilesOf(env.DB, me);
+    const [photos, voices, books] = await Promise.all([data.photosOf(env.DB, me), voicesOf(env.DB, me), bookFilesOf(env.DB, me)]);
+    await leaveAllCircles(env.DB, me);
     await data.removePerson(env.DB, me);
-    await erase(env, photos);
-    if (books.length) await env.MEDIA.delete(books);
+    await Promise.all([erase(env, photos), eraseVoices(env, voices), books.length && env.MEDIA.delete(books)]);
     return Response.json({ ok: true });
   }
 
@@ -60,7 +67,7 @@ export async function handleApi(request: Request, url: URL, env: Env): Promise<R
     }
     case "/api/follow": {
       const road = await data.roadAt(env.DB, String(body.slug));
-      if (!road) return no(404, "road");
+      if (!road || (await isBlocked(env.DB, road.person.id, me))) return no(404, "road");
       await data.setFollow(env.DB, me, road.journey, body.on !== false);
       return Response.json({ ok: true });
     }
@@ -73,12 +80,12 @@ export async function handleApi(request: Request, url: URL, env: Env): Promise<R
       if (!isDay(body.day)) return no(400, "day");
       return (await data.missDay(env.DB, mine, body.day)) ? Response.json({ ok: true }) : no(409, "day");
     case "/api/uncheer":
-      await data.removeCheer(env.DB, mine.journey.id, String(body.id));
+      await eraseVoices(env, [await data.removeCheer(env.DB, mine.journey.id, String(body.id))]);
       return Response.json({ ok: true });
     case "/api/address":
       return Response.json({ slug: await data.newAddress(env.DB, mine.journey.id) });
   }
-  return no(404, "address");
+  return (await handleGates(env, path, body, mine, url.origin)) ?? no(404, "address");
 }
 
 async function start(env: Env, me: string, body: Record<string, unknown>): Promise<Response> {
@@ -87,10 +94,13 @@ async function start(env: Env, me: string, body: Record<string, unknown>): Promi
   const known = await data.personOf(env.DB, me);
   if (!habit || (!name && !known) || !isZone(body.zone)) return no(400, "words");
   if (!known) await data.savePerson(env.DB, me, name, pickLang(String(body.lang)), body.zone);
-  const road = await data.startJourney(env.DB, me, habit);
+  const from = typeof body.from === "string" ? await data.roadAt(env.DB, body.from) : null;
+  const inviter = from && from.person.id !== me && !(await isBlocked(env.DB, from.person.id, me)) ? from : null;
+  const road = await data.startJourney(env.DB, me, habit, Date.now(), inviter?.journey.id ?? null);
+  const circle = typeof body.circle === "string" ? await circleBy(env.DB, body.circle) : null;
+  if (circle) await joinCircle(env.DB, circle, me);
   // Whoever invited you and you see each other's roads from the start.
-  const inviter = typeof body.from === "string" ? await data.roadAt(env.DB, body.from) : null;
-  if (inviter && inviter.person.id !== me) {
+  if (inviter) {
     await data.setFollow(env.DB, me, inviter.journey, true);
     await data.setFollow(env.DB, inviter.person.id, road.journey, true);
   }
@@ -146,18 +156,24 @@ export async function keepPhoto(env: Env, files: Record<Size, Blob>): Promise<st
 }
 
 async function cheer(request: Request, env: Env, me: string | null): Promise<Response> {
-  const body = await request.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
-  const said = text(body.words, 200);
+  // A voice note comes as a form, written words as plain data.
+  const form = request.headers.get("content-type")?.startsWith("multipart/form-data") ? await request.formData().catch(() => null) : null;
+  const body: Record<string, unknown> = form ? Object.fromEntries(form) : await request.json<Record<string, unknown>>().catch(() => ({}));
+  const said = form ? "" : text(body.words, 200);
   const person = me ? await data.personOf(env.DB, me) : null;
   const name = person?.name ?? text(body.name, 40);
-  if (!said || !name || !isDay(body.day)) return no(400, "words");
+  if ((!said && !form) || !name || !isDay(body.day)) return no(400, "words");
   const from = request.headers.get("cf-connecting-ip") ?? "here";
   if (!(await take(env.DB, `cheer:${me ?? from}`, 30, 3600))) return no(429, "slow-down");
   if (!person && !(await isHuman(env, String(body.check ?? ""), from))) return no(403, "check");
   const road = await data.roadAt(env.DB, String(body.slug));
-  if (!road || !road.days.some((d) => d.date === body.day)) return no(404, "day");
-  const { id, made_at } = await data.addCheer(env.DB, { journeyId: road.journey.id, date: body.day, personId: person?.id ?? null, name, words: said });
-  return Response.json({ id, name, words: said, made_at });
+  if (!road || !road.days.some((d) => d.date === body.day) || (await isBlocked(env.DB, road.person.id, me))) return no(404, "day");
+  const kept = form && (await keepVoice(env, form.get("sound"), "cheer"));
+  if (form && !kept) return no(400, "sound");
+  // Written down as well, so it can stand in the margin of the book.
+  const words = kept ? text(await hear(env, kept.sound), 400) : said;
+  const sent = await data.addCheer(env.DB, { journeyId: road.journey.id, date: body.day, personId: person?.id ?? null, name, words, voice: kept?.id });
+  return Response.json(sent);
 }
 
 async function isHuman(env: Env, token: string, ip: string): Promise<boolean> {

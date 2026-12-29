@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { redirect, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
 import { newCheers, roadOf, zonesOf } from "../../workers/data.ts";
+import { callersOf, circlesOf, gatesOf, journalsOf, moodsOf, oathOf, witnessesOf } from "../../workers/gates.ts";
 import { requestContext } from "../context.ts";
 import { post, zoneHere } from "../days/here.ts";
 import { keepPages, sendWaiting } from "../days/outbox.ts";
@@ -10,6 +11,8 @@ import { flames, show, standingOf, useOwnRoad } from "../days/view.ts";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
 import { DaysGrid } from "../parts/days-grid.tsx";
+import { FirstSteps, OwnGates } from "../parts/home-more.tsx";
+import { InstallGuide } from "../parts/install.tsx";
 import { Tabs } from "../parts/nav.tsx";
 import { RoadView } from "../parts/road-view.tsx";
 import { Wordmark } from "../parts/wordmark.tsx";
@@ -23,7 +26,20 @@ export async function loader({ context }: Route.LoaderArgs) {
   const seen = show(road, zonesOf(road.person, now), now);
   const { attempts } = road.standing;
   const cheers = (await newCheers(env.DB, road.journey.id, now)).map((c) => ({ ...c, number: numberOf(c.date, attempts)?.number ?? null }));
-  return { road: seen, cheers };
+  const id = road.journey.id;
+  const [open] = road.standing.open;
+  const [journals, moods, witnesses, circles, callers] = await Promise.all([
+    journalsOf(env.DB, id), moodsOf(env.DB, road, true), witnessesOf(env.DB, id), circlesOf(env.DB, me), open ? callersOf(env.DB, id, open) : [],
+  ]);
+  const gates = gatesOf(attempts).map((g) => {
+    const j = journals.find((one) => one.first === g.first && one.stage === g.stage);
+    return { stage: g.stage, first: g.first, date: g.date, attempt: g.attempt, mood: j?.mood ?? null, told: !!j && !!(j.words || j.voice || j.mood), shared: !!j?.shared };
+  });
+  const oath = oathOf(road);
+  return {
+    road: seen, cheers, moods, gates, callers: [...new Set(callers)], letterOpen: !!oath.letter,
+    steps: { oath: !!(oath.reason || oath.moment || oath.minimum), witness: witnesses.length > 0, reminder: !!road.person.remind_at, circle: circles.length > 0 },
+  };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -49,7 +65,7 @@ function Welcome() {
   );
 }
 
-function MyRoad({ road, cheers }: NonNullable<Route.ComponentProps["loaderData"]>) {
+function MyRoad({ road, cheers, gates, callers, letterOpen, steps }: NonNullable<Route.ComponentProps["loaderData"]>) {
   const { t, lang } = useWords();
   const [params] = useSearchParams();
   const lit = params.get("lit");
@@ -89,6 +105,11 @@ function MyRoad({ road, cheers }: NonNullable<Route.ComponentProps["loaderData"]
     : s.todayDone && !s.complete ? t.days.doneToday
     : road.habit;
 
+  // Offered on the gate day itself, and until something has been told.
+  const gate = gates[gates.length - 1];
+  const untold = gate && !gate.told && (gate.date === s.today || gate.date === lit) && !openNumber ? gate : null;
+  const called = openNumber && callers.length ? t.call.from(new Intl.ListFormat(lang).format(callers.slice(0, 4))) : "";
+
   return (
     <>
       <main>
@@ -98,8 +119,10 @@ function MyRoad({ road, cheers }: NonNullable<Route.ComponentProps["loaderData"]
           <div className="hero-words">
             <h1>{title}</h1>
             <p>{words}</p>
+            {called && <p><strong>{called}</strong></p>}
+            {untold && <a className="button" href={`/gate/${untold.stage}?first=${untold.first}`}>{t.gate.tell}</a>}
             {justLit && !openNumber
-              ? <a className="button" href={`/r/${road.slug}/${lit}`}>{t.days.share(justLit)}</a>
+              ? <a className={untold ? "button quiet" : "button"} href={`/r/${road.slug}/${lit}`}>{t.days.share(justLit)}</a>
               : s.next
                 ? <a className="button" href="/log">{openNumber ? t.days.lateButton(s.next.number) : t.days.light(s.next.number)}</a>
                 : day > 0 && s.todayDone && <a className="button quiet" href={`/r/${road.slug}/${s.today}`}>{t.days.see(day)}</a>}
@@ -110,19 +133,24 @@ function MyRoad({ road, cheers }: NonNullable<Route.ComponentProps["loaderData"]
           </div>
         </section>
         {(cheers.length > 0 || s.total > 0) && (
-          <div className="page">
+          <div className="page wide-gaps">
+            {letterOpen && day < 60 && <a className="envelope" href="/oath#letter"><svg viewBox="0 0 120 76" aria-hidden="true"><path d="M2 30L60 2L118 30V74H2Z" /><path d="M2 32L60 60L118 32" /></svg><strong>{t.letter.read}</strong><span className="soft">{t.letter.readyHint}</span></a>}
+            {s.complete && <section className="stack"><h2>{t.relay.title}</h2><p>{t.relay.passHint}</p><a className="button quiet" href="/relay">{t.relay.pass}</a></section>}
             {cheers.length > 0 && (
               <section className="stack">
                 <h2>{t.days.cheersTitle}</h2>
                 <ul className="cheers">
                   {cheers.map((c) => (
                     <li key={c.id}>
-                      <a href={`/r/${road.slug}/${c.date}`}><strong>{c.name}</strong>{c.number && <span className="soft"> · {t.days.day(c.number)}</span>}<br />{c.words}</a>
+                      <a href={`/r/${road.slug}/${c.date}`}><strong>{c.name}</strong>{c.number && <span className="soft"> · {t.days.day(c.number)}</span>}<br />{c.words || t.voice.note}</a>
                     </li>
                   ))}
                 </ul>
               </section>
             )}
+            <OwnGates gates={gates} />
+            <FirstSteps {...steps} />
+            <InstallGuide />
             {road.days.length > 0 && (
               <section className="stack roomy">
                 <h2>{t.days.all}</h2>

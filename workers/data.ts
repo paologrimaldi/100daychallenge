@@ -5,11 +5,15 @@ import type { Lang } from "../app/i18n/index.ts";
 export type Person = {
   id: string; name: string; lang: Lang; zone: string;
   zone_before: string | null; zone_until: number | null;
-  remind_at: string | null; remind_next: number | null;
+  remind_at: string | null; remind_next: number | null; mail_warning: number;
 };
-export type Journey = { id: string; person_id: string; habit: string; slug: string; made_at: number };
+export type Journey = {
+  id: string; person_id: string; habit: string; slug: string; made_at: number;
+  reason: string; moment: string; minimum: string; letter: string; lit_by: string | null;
+};
 export type DayRow = { date: Day; line: string; photo: string | null; late: number; made_at: number };
-export type Cheer = { id: string; date: Day; name: string; words: string; made_at: number };
+/** `known` is 1 when the sender has an account, so they can be blocked. */
+export type Cheer = { id: string; date: Day; name: string; words: string; voice: string | null; known: number; made_at: number };
 export type Road = { journey: Journey; person: Person; days: DayRow[]; missed: Day[]; standing: Standing };
 
 /** How long the place someone left still counts after they arrive elsewhere. */
@@ -29,8 +33,8 @@ export const personOf = (db: D1Database, id: string) => db.prepare("SELECT * FRO
 
 export async function savePerson(db: D1Database, id: string, name: string, lang: Lang, zone: string): Promise<void> {
   await db
-    .prepare("INSERT INTO person (id, name, lang, zone) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (id) DO UPDATE SET name = ?2, lang = ?3")
-    .bind(id, name, lang, zone)
+    .prepare("INSERT INTO person (id, name, lang, zone, remind_next) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (id) DO UPDATE SET name = ?2, lang = ?3")
+    .bind(id, name, lang, zone, nextAt([EVENING, LAST_CALL], zone, Date.now()))
     .run();
 }
 
@@ -39,7 +43,7 @@ export async function arriveIn(db: D1Database, person: Person, zone: string, now
   // Of the places still in play, keep the one where it is earliest: it gives more time.
   const [before] = zonesOf(person, now).sort((a, b) => (clockIn(now, a) < clockIn(now, b) ? -1 : 1));
   const moved = { ...person, zone, zone_before: before === zone ? person.zone : before, zone_until: now + TRAVEL };
-  if (person.remind_at) moved.remind_next = nextAt([person.remind_at, LAST_CALL], zone, now);
+  moved.remind_next = nextAt(timesOf(person), zone, now);
   await db
     .prepare("UPDATE person SET zone = ?, zone_before = ?, zone_until = ?, remind_next = ? WHERE id = ?")
     .bind(moved.zone, moved.zone_before, moved.zone_until, moved.remind_next, person.id)
@@ -69,10 +73,10 @@ export const roadAt = async (db: D1Database, slug: string, now = Date.now()) =>
   roadFrom(db, await db.prepare("SELECT * FROM journey WHERE slug = ?").bind(slug).first<Journey>(), now);
 
 /** Sent twice, for example over a bad connection, this still makes one journey. */
-export async function startJourney(db: D1Database, personId: string, habit: string, now = Date.now()): Promise<Road> {
+export async function startJourney(db: D1Database, personId: string, habit: string, now = Date.now(), litBy: string | null = null): Promise<Road> {
   const old = await roadOf(db, personId, now);
   if (old && !old.standing.complete) return old;
-  await db.prepare("INSERT INTO journey (id, person_id, habit, slug, made_at) VALUES (?, ?, ?, ?, ?)").bind(randomId(), personId, habit, randomId(12), now).run();
+  await db.prepare("INSERT INTO journey (id, person_id, habit, slug, made_at, lit_by) VALUES (?, ?, ?, ?, ?, ?)").bind(randomId(), personId, habit, randomId(12), now, litBy).run();
   return (await roadOf(db, personId, now))!;
 }
 
@@ -115,23 +119,25 @@ export async function missDay(db: D1Database, road: Road, date: Day, now = Date.
   return true;
 }
 
+const CHEER = "id, date, name, words, voice, person_id IS NOT NULL AS known, made_at";
 export const cheersOf = async (db: D1Database, journeyId: string, date: Day) =>
-  (await db.prepare("SELECT id, date, name, words, made_at FROM cheer WHERE journey_id = ? AND date = ? ORDER BY made_at LIMIT 200").bind(journeyId, date).all<Cheer>()).results;
+  (await db.prepare(`SELECT ${CHEER} FROM cheer WHERE journey_id = ? AND date = ? ORDER BY made_at LIMIT 200`).bind(journeyId, date).all<Cheer>()).results;
 
 export const newCheers = async (db: D1Database, journeyId: string, now = Date.now()) =>
-  (await db.prepare("SELECT id, date, name, words, made_at FROM cheer WHERE journey_id = ? AND made_at > ? ORDER BY made_at DESC LIMIT 5").bind(journeyId, now - 2 * 86_400_000).all<Cheer>()).results;
+  (await db.prepare(`SELECT ${CHEER} FROM cheer WHERE journey_id = ? AND made_at > ? ORDER BY made_at DESC LIMIT 5`).bind(journeyId, now - 2 * 86_400_000).all<Cheer>()).results;
 
-export async function addCheer(db: D1Database, cheer: { journeyId: string; date: Day; personId: string | null; name: string; words: string }): Promise<Cheer> {
-  const row = { id: randomId(), date: cheer.date, name: cheer.name, words: cheer.words, made_at: Date.now() };
+export async function addCheer(db: D1Database, cheer: { journeyId: string; date: Day; personId: string | null; name: string; words: string; voice?: string | null }): Promise<Cheer> {
+  const row = { id: randomId(), date: cheer.date, name: cheer.name, words: cheer.words, voice: cheer.voice ?? null, known: cheer.personId ? 1 : 0, made_at: Date.now() };
   await db
-    .prepare("INSERT INTO cheer (id, journey_id, date, person_id, name, words, made_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .bind(row.id, cheer.journeyId, row.date, cheer.personId, row.name, row.words, row.made_at)
+    .prepare("INSERT INTO cheer (id, journey_id, date, person_id, name, words, voice, made_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(row.id, cheer.journeyId, row.date, cheer.personId, row.name, row.words, row.voice, row.made_at)
     .run();
   return row;
 }
 
-export async function removeCheer(db: D1Database, journeyId: string, id: string): Promise<void> {
-  await db.prepare("DELETE FROM cheer WHERE id = ? AND journey_id = ?").bind(id, journeyId).run();
+/** Answers with the recording that belonged to it, if there was one. */
+export async function removeCheer(db: D1Database, journeyId: string, id: string): Promise<string | null> {
+  return (await db.prepare("DELETE FROM cheer WHERE id = ? AND journey_id = ? RETURNING voice").bind(id, journeyId).first<{ voice: string | null }>())?.voice ?? null;
 }
 
 export async function setFollow(db: D1Database, personId: string, journey: Pick<Journey, "id" | "person_id">, on: boolean): Promise<void> {
@@ -178,6 +184,11 @@ export async function removePerson(db: D1Database, personId: string): Promise<vo
 
 /** The last call for an empty day, whatever time the daily reminder is set to. */
 export const LAST_CALL = "21:00";
+/** When friends hear that a flame is going out, with time left to call. */
+export const EVENING = "18:00";
+
+/** The moments of the day at which someone is looked at. */
+export const timesOf = (person: Pick<Person, "remind_at">) => [...new Set([person.remind_at ?? EVENING, EVENING, LAST_CALL])];
 
 /** The next moment a wall clock in this zone shows one of these times. */
 export function nextAt(times: readonly string[], zone: string, after: number): number {
@@ -203,7 +214,7 @@ function momentIn(zone: string, date: Day, time: string): number {
 }
 
 export async function setReminder(db: D1Database, person: Person, time: string | null, now = Date.now()): Promise<void> {
-  const next = time ? nextAt([time, LAST_CALL], person.zone, now) : null;
+  const next = nextAt(timesOf({ remind_at: time }), person.zone, now);
   await db.prepare("UPDATE person SET remind_at = ?, remind_next = ? WHERE id = ?").bind(time, next, person.id).run();
 }
 

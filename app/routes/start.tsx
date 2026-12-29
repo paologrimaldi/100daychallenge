@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Route } from "./+types/start";
 import { redirect } from "react-router";
 import { personOf, roadAt, roadOf } from "../../workers/data.ts";
+import { circleBy, isBlocked } from "../../workers/gates.ts";
 import { requestContext } from "../context.ts";
 import { post, zoneHere } from "../days/here.ts";
 import { dropDraft, keepDay, keepDraft, readDraft, send, type Draft } from "../days/outbox.ts";
@@ -15,12 +16,18 @@ import { PhotoAndLine } from "../parts/photo-line.tsx";
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { env, me } = context.get(requestContext);
   const mine = me ? await roadOf(env.DB, me) : null;
-  if (mine && !mine.standing.complete) throw redirect("/");
-  const from = new URL(request.url).searchParams.get("from");
-  const inviter = from ? await roadAt(env.DB, from) : null;
+  const asked = new URL(request.url).searchParams;
+  const invited = asked.get("circle");
+  const circle = invited ? await circleBy(env.DB, invited) : null;
+  if (mine && !mine.standing.complete) throw redirect(circle ? `/circle/${circle.slug}` : "/");
+  const from = asked.get("from");
+  const found = from ? await roadAt(env.DB, from) : null;
+  const inviter = found && !(await isBlocked(env.DB, found.person.id, me)) ? found : null;
   return {
     from: inviter ? inviter.journey.slug : null,
     inviter: inviter?.person.name ?? null,
+    passed: !!inviter?.standing.complete,
+    circle: circle && { slug: circle.slug, name: circle.name },
     known: !!me && !!(await personOf(env.DB, me)),
     signedIn: !!me,
   };
@@ -30,9 +37,10 @@ const EMPTY: Draft = { habit: "", from: null, line: "", photos: null, name: "", 
 
 /** Habit, first day, email, code. Everything stays on the phone until the code is right. */
 export default function Start({ loaderData }: Route.ComponentProps) {
-  const { from, inviter, known, signedIn } = loaderData;
+  const { from, inviter, passed, known, signedIn } = loaderData;
+  const circle = loaderData.circle?.slug ?? null;
   const { t, lang } = useWords();
-  const [draft, setDraft] = useState<Draft>({ ...EMPTY, from });
+  const [draft, setDraft] = useState<Draft>({ ...EMPTY, from, circle });
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -40,8 +48,8 @@ export default function Start({ loaderData }: Route.ComponentProps) {
 
   // Someone who leaves to read the code comes back to where they were.
   useEffect(() => {
-    readDraft().then((saved) => { if (saved) setDraft({ ...saved, from: from ?? saved.from }); setReady(true); });
-  }, [from]);
+    readDraft().then((saved) => { if (saved) setDraft({ ...saved, from: from ?? saved.from, circle: circle ?? saved.circle }); setReady(true); });
+  }, [from, circle]);
   useEffect(() => { if (ready) keepDraft(draft); }, [draft, ready]);
 
   const step = (event: FormEvent, next: number) => { event.preventDefault(); setProblem(""); change({ step: next }); scrollTo(0, 0); };
@@ -49,7 +57,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
   async function finish() {
     setBusy(true);
     setProblem("");
-    const made = await post("/api/journey", { habit: draft.habit, name: draft.name, zone: zoneHere(), lang, from: draft.from });
+    const made = await post("/api/journey", { habit: draft.habit, name: draft.name, zone: zoneHere(), lang, from: draft.from, circle: draft.circle });
     if (!made.ok) { setBusy(false); setProblem(t.code.failed); return; }
     let to = "/";
     if (draft.photos || draft.line.trim()) {
@@ -90,7 +98,8 @@ export default function Start({ loaderData }: Route.ComponentProps) {
 
       {draft.step === 0 && (
         <form className="stack roomy" onSubmit={(e) => step(e, 1)}>
-          {inviter && <p>{t.start.invitedBy(inviter)}</p>}
+          {inviter && <p>{passed && <strong>{t.relay.passedBy(inviter)} </strong>}{t.start.invitedBy(inviter)}</p>}
+          {loaderData.circle && <p>{t.circle.invited(loaderData.circle.name)}</p>}
           <header className="stack"><h1>{t.start.habitTitle}</h1><p className="soft">{t.start.habitHint}</p></header>
           <label className="field">
             <span>{t.start.habitLabel}</span>
@@ -128,6 +137,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
           )}
           <p role="alert">{problem}</p>
           <button className="button" disabled={busy || !draft.name.trim()}>{busy ? t.start.sending : signedIn ? t.start.next : t.start.send}</button>
+          <p className="soft center">{t.terms.agree} <a href="/terms">{t.terms.agreeLink}</a>.</p>
           <a className="plain" href="/privacy">{t.start.privacy}</a>
         </form>
       )}
