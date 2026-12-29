@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useWords } from "../i18n/index.ts";
-import { Flame, LanguageLink } from "../lab/ui.tsx";
+import { Flame, LanguageSwitch } from "../lab/ui.tsx";
 
 export default function Lab() {
   const { t } = useWords();
@@ -12,7 +12,7 @@ export default function Lab() {
   ];
   return (
     <main className="page">
-      <nav className="bar"><span className="soft">{t.name}</span><LanguageLink /></nav>
+      <nav className="bar"><span className="soft">{t.name}</span><LanguageSwitch /></nav>
       <header className="stack">
         <h1>{t.lab.title}</h1>
         <p className="soft">{t.lab.intro}</p>

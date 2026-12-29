@@ -1,6 +1,10 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
+import { requestContext } from "../app/context.ts";
+import { handleApi } from "./api.ts";
+import { handleAuth, personIdOf } from "./auth.ts";
 import { handleLabApi } from "./lab/api.ts";
 import { labGate } from "./lab/gate.ts";
+import { sendDueReminders } from "./reminders.ts";
 
 export { TestBook } from "./lab/book.ts";
 export { TestReminder } from "./lab/reminder.ts";
@@ -19,6 +23,14 @@ export default {
       const answer = await handleLabApi(request, url, env, ctx);
       if (answer) return answer;
     }
-    return renderPage(request, new RouterContextProvider());
+    if (url.pathname.startsWith("/api/auth/")) return handleAuth(request, url, env);
+    const answer = await handleApi(request, url, env);
+    if (answer) return answer;
+    const context = new RouterContextProvider();
+    context.set(requestContext, { env, me: await personIdOf(request, env) });
+    return renderPage(request, context);
+  },
+  async scheduled(event, env) {
+    await sendDueReminders(env, event.scheduledTime, "https://100daychallenge.app");
   },
 } satisfies ExportedHandler<Env>;

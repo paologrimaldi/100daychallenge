@@ -138,8 +138,8 @@ function manifest(url: URL): Response {
       start_url: `/lab?${start}`,
       scope: "/",
       display: "standalone",
-      background_color: "#17142a",
-      theme_color: "#17142a",
+      background_color: "#0b1a26",
+      theme_color: "#0b1a26",
       icons: [
         { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

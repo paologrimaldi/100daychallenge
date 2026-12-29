@@ -76,10 +76,10 @@ export async function drawStory(story: Story): Promise<Blob> {
   ctx.drawImage(photo, (W - photo.width * scale) / 2, (H - photo.height * scale) / 2, photo.width * scale, photo.height * scale);
 
   const night = ctx.createLinearGradient(0, 700, 0, H);
-  night.addColorStop(0, "rgba(23,20,42,0)");
-  night.addColorStop(0.42, "rgba(23,20,42,.78)");
-  night.addColorStop(0.7, "rgba(23,20,42,.94)");
-  night.addColorStop(1, "rgba(23,20,42,1)");
+  night.addColorStop(0, "rgba(11,26,38,0)");
+  night.addColorStop(0.42, "rgba(11,26,38,.78)");
+  night.addColorStop(0.7, "rgba(11,26,38,.94)");
+  night.addColorStop(1, "rgba(11,26,38,1)");
   ctx.fillStyle = night;
   ctx.fillRect(0, 700, W, H - 700);
 
@@ -102,7 +102,7 @@ export async function drawStory(story: Story): Promise<Blob> {
     const [x, y] = roadPoint(d);
     if (d <= day) glow(ctx, x, y, d === day ? 110 : 30, d === day ? 0.75 : 0.28);
     else {
-      ctx.fillStyle = "rgba(201,191,214,.55)";
+      ctx.fillStyle = "rgba(185,200,204,.55)";
       ctx.beginPath();
       ctx.arc(x, y, 3, 0, 7);
       ctx.fill();
@@ -122,7 +122,7 @@ export async function drawStory(story: Story): Promise<Blob> {
   ctx.fillStyle = "#ffd9a6";
   ctx.fillText(next, 90, 1700);
   ctx.font = '400 38px "Alegreya Sans"';
-  ctx.fillStyle = "#c9bfd6";
+  ctx.fillStyle = "#b9c8cc";
   ctx.fillText(`${words.follow}: ${address}`, 90, 1760);
 
   return new Promise((resolve, reject) =>

@@ -1,1 +1,1 @@
-Marcellus, Alegreya Sans, Uncial Antiqua and IM Fell English are used under the SIL Open Font License 1.1 (https://openfontlicense.org). Files come from the Fontsource packages.
+Marcellus, Alegreya and Alegreya Sans are used under the SIL Open Font License 1.1 (https://openfontlicense.org). Files come from the Fontsource packages.

@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError } from "react-router";
 import type { Route } from "./+types/root";
 import "./app.css";
+import "./screens.css";
 import { langOf, useWords, words } from "./i18n/index.ts";
 
 export function loader({ request }: Route.LoaderArgs) {
   const lang = langOf(request);
   const key = request.headers.get("cookie")?.match(/(?:^|;\s*)lab_key=([^;]+)/)?.[1];
-  const manifest = `/lab/app.webmanifest?lang=${lang}${key ? `&key=${key}` : ""}`;
+  const lab = new URL(request.url).pathname.startsWith("/lab");
+  const manifest = !lab ? `/app.webmanifest?lang=${lang}` : `/lab/app.webmanifest?lang=${lang}${key ? `&key=${key}` : ""}`;
   return { lang, manifest };
 }
 
@@ -26,7 +28,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#17142a" />
+        <meta name="theme-color" content="#0b1a26" />
         <meta name="apple-mobile-web-app-title" content={words[lang].shortName} />
         <link rel="manifest" href={manifest} />
         <link rel="icon" type="image/png" href="/icons/icon-192.png" />

@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { ARCH, cypressModel, gateModel, oliveModel, rockModel, templeModel, torchModel } from "./models.ts";
-import { gateZ, hash, height, hills, LAST, nextGate, roadDistance, roadTurn, roadX, smooth, STEP, torch } from "./land.ts";
+import { cypressModel, oliveModel, rockModel, torchModel, type Model } from "./models.ts";
+import { ARCH, ATHENS, gateZ, hash, height, hills, LAST, nextGate, roadDistance, roadTurn, roadX, smooth, STEP, torch } from "./land.ts";
 import { FIRES, flameTexture, glimpseTexture, glowTexture, groundTexture, mistTexture, pavingTexture, skyTexture } from "./paint.ts";
 
-const HAZE = new THREE.Color("#37315a");
+const HAZE = new THREE.Color("#24434f");
 /** How far to the side of the road the camera travels. */
 const BESIDE = -13;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -20,7 +20,7 @@ type Lit = { geometry: THREE.BufferGeometry; base: Float32Array; near: [vertex: 
  */
 export class RoadScene {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(50, 1, 0.3, 900);
+  readonly camera = new THREE.PerspectiveCamera(50, 1, 0.3, 1500);
 
   private day = 0;
   /** The day the camera is at; it glides towards the real one. */
@@ -31,7 +31,8 @@ export class RoadScene {
   private gatesDark!: THREE.InstancedMesh;
   private warmDoors!: THREE.InstancedMesh;
   private glimpse!: THREE.Mesh;
-  private flames!: THREE.InstancedMesh;
+  private torchesLit!: THREE.InstancedMesh;
+  private torchesDark!: THREE.InstancedMesh;
   private glows!: THREE.InstancedMesh;
   private flameUv!: THREE.InstancedMesh[];
   private sparks!: THREE.InstancedMesh;
@@ -39,13 +40,14 @@ export class RoadScene {
   private torches: [number, number, number][] = [];
   private gateFrames: THREE.Matrix4[] = [];
   private athens = new THREE.Vector3();
+  private bowls: THREE.Vector3[] = [];
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private v = new THREE.Vector3();
   private s = new THREE.Vector3();
   private c = new THREE.Color();
 
-  constructor() {
+  constructor(private models: Model) {
     this.scene.fog = new THREE.Fog(HAZE, 45, 430);
     for (let d = 0; d <= 100; d++) this.torches.push(torch(d));
     for (let g = 1; g <= 10; g++) {
@@ -76,6 +78,7 @@ export class RoadScene {
     if (!kindle) this.at = this.day;
     this.lightGround(kindle ? this.day - 1 : this.day);
     this.showGates(kindle && this.day % 10 === 0 ? this.day - 1 : this.day);
+    this.showTorches(kindle ? this.day - 1 : this.day);
   }
 
   /** Used while measuring: puts the camera anywhere on the road. */
@@ -111,11 +114,12 @@ export class RoadScene {
       const before = part.near[day - 1];
       for (const [i, w] of before) {
         array[i * 3] = part.base[i * 3] + w * strength;
-        array[i * 3 + 1] = part.base[i * 3 + 1] + w * strength * 0.5;
+        array[i * 3 + 1] = part.base[i * 3 + 1] + w * strength * 0.55;
         array[i * 3 + 2] = part.base[i * 3 + 2] + w * strength * 0.16;
       }
       colour.needsUpdate = true;
     }
+    if (t > 0.35) this.showTorches(day);
     if (day % 10 === 0 && t > 1.1) this.showGates(day);
     if (t > 3) {
       this.kindling = { day: 0, since: -10 };
@@ -177,6 +181,11 @@ export class RoadScene {
       v.lerp(this.camera.position, 0.18); // in front of the gate, so its stones do not cut the glow
       this.glows.setMatrixAt(glow++, m.compose(v, q, s.set(15, 15, 1)));
     }
+    this.bowls.forEach((at, i) => {
+      const beat = 1 + 0.08 * Math.sin(now * 8 + i * 3);
+      this.flameUv[(i * 2 + Math.floor(now * 7)) % FIRES].setMatrixAt(counts[(i * 2 + Math.floor(now * 7)) % FIRES]++, m.compose(at, upright, s.set(1.7, 3.2 * beat, 1)));
+      this.glows.setMatrixAt(glow++, m.compose(v.copy(at).setY(at.y + 1.1), q, s.set(11 * beat, 11 * beat, 1)));
+    });
     this.flameUv.forEach((mesh, k) => { mesh.count = counts[k]; mesh.instanceMatrix.needsUpdate = true; });
     this.glows.count = glow;
     this.glows.instanceMatrix.needsUpdate = true;
@@ -207,7 +216,7 @@ export class RoadScene {
       for (let d = 1; d <= day; d++)
         for (const [i, w] of part.near[d - 1]) {
           part.base[i * 3] += w;
-          part.base[i * 3 + 1] += w * 0.5;
+          part.base[i * 3 + 1] += w * 0.55;
           part.base[i * 3 + 2] += w * 0.16;
         }
       array.set(part.base);
@@ -295,7 +304,8 @@ export class RoadScene {
       const moon = Math.max(0, n.getX(i) * -0.72 + n.getY(i) * 0.6 + n.getZ(i) * -0.34);
       const patch = 0.66 + 0.68 * hills(x * 0.09 + 4, z * 0.09 + 4, 3);
       const k = (0.2 + moon * 1.05) * patch * gain;
-      colour.set([k * 0.55, k * 0.68, k * 1.02], i * 3);
+      const fire = 0.5 * (1 - smooth(4, 30, Math.hypot(x - ATHENS.x + 3.5, z - ATHENS.z + 25)));
+      colour.set([k * 0.42 + fire, k * 0.72 + fire * 0.55, k * 0.98 + fire * 0.16], i * 3);
     }
     g.setAttribute("color", new THREE.BufferAttribute(colour, 3));
   }
@@ -304,7 +314,7 @@ export class RoadScene {
     const rows = 900, across = 6, half = 1.95;
     const at: number[] = [], uv: number[] = [], index: number[] = [];
     for (let j = 0; j <= rows; j++) {
-      const z = -30 + (j / rows) * (LAST + 62);
+      const z = -30 + (j / rows) * (LAST + 60);
       const turn = roadTurn(z), l = Math.hypot(1, turn);
       for (let k = 0; k <= across; k++) {
         const o = ((k / across) * 2 - 1) * half;
@@ -344,7 +354,7 @@ export class RoadScene {
       if (roadDistance(x, z) < 4.6) continue;
       if (hills(x * 0.035 + 2, z * 0.035 + 2, 3) < 0.36) continue; // groves, with open ground between
       if (this.gateFrames.some((f) => Math.hypot(f.elements[12] - x, f.elements[14] - z) < 8)) continue;
-      if (Math.hypot(x - roadX(LAST + 34), z - LAST - 46) < 30) continue;
+      if (Math.hypot(x - ATHENS.x, z - ATHENS.z) < 34) continue;
       // Only low things grow where the camera passes.
       const passage = x < roadX(z) && x > roadX(z) + BESIDE * 2;
       const r = passage ? 0.72 + hash(i, 84) * 0.28 : hash(i, 84);
@@ -372,9 +382,9 @@ export class RoadScene {
   }
 
   private addGates() {
-    const stone = new THREE.MeshBasicMaterial({ vertexColors: true });
-    this.gatesLit = new THREE.InstancedMesh(gateModel(true), stone, 10);
-    this.gatesDark = new THREE.InstancedMesh(gateModel(false), stone, 10);
+    const stone = new THREE.MeshBasicMaterial({ map: this.models.stoneMap, vertexColors: true });
+    this.gatesLit = new THREE.InstancedMesh(this.models.gateLit, stone, 10);
+    this.gatesDark = new THREE.InstancedMesh(this.models.gateDark, stone, 10);
     const { half, spring } = ARCH;
     const door = new THREE.Shape();
     door.moveTo(-half, 0);
@@ -416,10 +426,22 @@ export class RoadScene {
   }
 
   private addTorches() {
-    const mesh = new THREE.InstancedMesh(torchModel(), new THREE.MeshBasicMaterial({ vertexColors: true }), 100);
-    for (let d = 1; d <= 100; d++) mesh.setMatrixAt(d - 1, new THREE.Matrix4().makeTranslation(...this.torches[d]));
-    mesh.frustumCulled = false;
-    this.scene.add(mesh);
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+    this.torchesLit = new THREE.InstancedMesh(torchModel(true), material, 100);
+    this.torchesDark = new THREE.InstancedMesh(torchModel(false), material, 100);
+    // Lit ones count up from day 1 and dark ones down from day 100, so a new day only changes two counts.
+    for (let d = 1; d <= 100; d++) {
+      const at = new THREE.Matrix4().makeTranslation(...this.torches[d]);
+      this.torchesLit.setMatrixAt(d - 1, at);
+      this.torchesDark.setMatrixAt(100 - d, at);
+    }
+    for (const mesh of [this.torchesLit, this.torchesDark]) mesh.frustumCulled = false;
+    this.scene.add(this.torchesLit, this.torchesDark);
+  }
+
+  private showTorches(day: number) {
+    this.torchesLit.count = day;
+    this.torchesDark.count = 100 - day;
   }
 
   private addFire() {
@@ -430,9 +452,9 @@ export class RoadScene {
       const plane = new THREE.PlaneGeometry(1, 1).translate(0, 0.45, 0);
       const uv = plane.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setX(i, (k + uv.getX(i)) / FIRES);
-      return new THREE.InstancedMesh(plane, new THREE.MeshBasicMaterial({ map, ...bright, blending: THREE.NormalBlending, side: THREE.DoubleSide }), 100);
+      return new THREE.InstancedMesh(plane, new THREE.MeshBasicMaterial({ map, ...bright, blending: THREE.NormalBlending, side: THREE.DoubleSide }), 102);
     });
-    this.glows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, ...bright, opacity: 0.72 }), 102);
+    this.glows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, ...bright, opacity: 0.72 }), 104);
     this.sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, ...bright }), 48);
     this.glows.renderOrder = 5;
     this.sparks.renderOrder = 7;
@@ -459,16 +481,21 @@ export class RoadScene {
   }
 
   private addAthens() {
-    const x = roadX(LAST + 34), z = LAST + 46;
-    const temple = new THREE.Mesh(templeModel(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-    temple.position.set(x, height(x, z) - 0.6, z);
-    temple.rotation.y = 0.28;
+    const { x, z, turn } = ATHENS;
+    const { stone, blocks, stoneMap, blocksMap } = this.models;
+    const temple = new THREE.Group();
+    for (const [geometry, map] of [[stone, stoneMap], [blocks, blocksMap]] as const)
+      temple.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, vertexColors: true, fog: false })));
+    temple.position.set(x, height(x, z) + 1.95, z);
+    temple.rotation.y = turn;
     this.athens.copy(temple.position);
+    temple.updateMatrixWorld();
+    for (const side of [-1, 1]) this.bowls.push(temple.localToWorld(new THREE.Vector3(side * 5, 1.55, -23.35)));
     const halo = new THREE.Mesh(
-      new THREE.PlaneGeometry(190, 190),
-      new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.55 }),
+      new THREE.PlaneGeometry(150, 110),
+      new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.4 }),
     );
-    halo.position.set(x, temple.position.y + 8, z + 24);
+    halo.position.set(x, temple.position.y + 6, z + 34);
     halo.rotation.y = Math.PI;
     halo.renderOrder = -5;
     this.scene.add(temple, halo);

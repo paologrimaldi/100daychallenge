@@ -37,3 +37,44 @@ self.addEventListener("notificationclick", (event) => {
     }),
   );
 });
+
+// The road and the log page open without a connection: the last copy of each is
+// kept, and days logged meanwhile wait on the phone. See app/days/outbox.ts.
+const KEPT_PAGES = ["/", "/log"];
+const KEPT_FILES = /^\/(assets|fonts|icons|road)\//;
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.mode === "navigate" && KEPT_PAGES.includes(url.pathname)) event.respondWith(page(request, url));
+  else if (KEPT_FILES.test(url.pathname)) event.respondWith(file(request, url));
+});
+
+async function page(request, url) {
+  const pages = await caches.open("pages");
+  const kept = async () => (await pages.match(url.pathname, { ignoreVary: true })) ?? Response.error();
+  try {
+    const answer = await fetch(request);
+    if (answer.ok && !answer.redirected) await pages.put(url.pathname, answer.clone());
+    // Signed out, or no road yet: the old copy no longer belongs here.
+    else if (answer.type === "opaqueredirect") await pages.delete(url.pathname);
+    return answer;
+  } catch {
+    return kept();
+  }
+}
+
+async function file(request, url) {
+  const files = await caches.open("files");
+  const kept = await files.match(request, { ignoreVary: true });
+  // Built files carry a fingerprint in their name; the others are refreshed in the background.
+  if (kept && url.pathname.startsWith("/assets/")) return kept;
+  const fresh = fetch(request).then((answer) => {
+    if (answer.ok) files.put(request, answer.clone());
+    return answer;
+  });
+  if (!kept) return fresh;
+  fresh.catch(() => {});
+  return kept;
+}

@@ -1,0 +1,2 @@
+stone.jpg and blocks.jpg are adapted from "Grey Plaster 02" and "Large Sandstone Blocks 01" by Poly Haven (https://polyhaven.com), released under CC0.
+The .bin models are made by scripts/bake-models.ts in this repository.
