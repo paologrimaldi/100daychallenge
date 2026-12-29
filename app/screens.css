@@ -12,7 +12,7 @@ main.page.roomy { gap: 2.25rem; }
 .scene[data-ready] { opacity: 1; }
 .hero-top, .hero-words { position: relative; padding-inline: max(1.25rem, env(safe-area-inset-left)); }
 .hero-top > *, .hero-words > * { width: min(100%, 30rem); margin-inline: auto; }
-.hero-top { padding-top: max(.75rem, env(safe-area-inset-top)); }
+.hero-top { padding-top: max(.75rem, env(safe-area-inset-top)); padding-bottom: 1.5rem; background: linear-gradient(color-mix(in srgb, var(--night) 72%, transparent), transparent); }
 .hero .bar a, .hero .bar span { color: var(--marble); }
 .hero .bar .languages a[aria-current] { color: var(--ember); }
 .hero-words {
