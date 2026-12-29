@@ -9,7 +9,8 @@
     "typecheck": "cf workers types && react-router typegen && tsc",
     "seed": "node --env-file=.env scripts/seed-photos.mjs",
     "deploy": "npm run typecheck && cf deploy",
-    "models": "node scripts/bake-models.ts"
+    "models": "node scripts/bake-models.ts",
+    "migrate": "cf d1 migrations apply 0ec2d6de-4627-4400-9fb3-a173f3101518 --local"
   },
   "repository": {
     "type": "git",
@@ -24,6 +25,7 @@
   "dependencies": {
     "@cloudflare/puppeteer": "^3.0.0",
     "@pushforge/builder": "^2.0.5",
+    "better-auth": "^1.7.32",
     "isbot": "^5.2.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

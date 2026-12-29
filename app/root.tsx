@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError } from "react-router";
 import type { Route } from "./+types/root";
 import "./app.css";
+import "./screens.css";
 import { langOf, useWords, words } from "./i18n/index.ts";
 
 export function loader({ request }: Route.LoaderArgs) {
   const lang = langOf(request);
   const key = request.headers.get("cookie")?.match(/(?:^|;\s*)lab_key=([^;]+)/)?.[1];
-  const manifest = `/lab/app.webmanifest?lang=${lang}${key ? `&key=${key}` : ""}`;
+  const lab = new URL(request.url).pathname.startsWith("/lab");
+  const manifest = !lab ? `/app.webmanifest?lang=${lang}` : `/lab/app.webmanifest?lang=${lang}${key ? `&key=${key}` : ""}`;
   return { lang, manifest };
 }
 
