@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useWords } from "../i18n/index.ts";
 import { LabBar, Report } from "../lab/ui.tsx";
-import type { Engine, Road } from "../road/start.ts";
+import type { Level, Road } from "../road/start.ts";
 
 export default function LabRoad() {
   const { t } = useWords();
   const [params] = useSearchParams();
-  const engine: Engine = params.get("engine") === "modern" ? "modern" : "classic";
+  const level = (["full", "light", "still"] as const).find((l) => l === params.get("level")) as Level | undefined;
   const canvas = useRef<HTMLCanvasElement>(null);
   const road = useRef<Road | null>(null);
   const [day, setDay] = useState(() => Math.min(100, Math.max(0, Number(params.get("day") ?? 34) || 0)));
@@ -20,14 +20,16 @@ export default function LabRoad() {
     if (import.meta.env.SSR) return; // keeps three.js out of the server bundle
     let gone = false;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setFacts({ phone: navigator.userAgent, "less motion asked for": still, "WebGPU offered": "gpu" in navigator });
+    setFacts({ phone: navigator.userAgent, "less motion asked for": still });
     import("../road/start.ts")
-      .then(({ startRoad }) => startRoad(canvas.current!, engine, firstDay.current, still))
+      .then(({ startRoad }) => (gone ? null : startRoad(canvas.current!, { day: firstDay.current, still, level, moods: params.get("mood") ? Array(10).fill(params.get("mood")) : undefined, past: params.get("past")?.split(",").map(Number), friends: params.get("friends")?.split(",").map((d, i) => ({ name: ["Ana", "Luis", "Marta", "Tom"][i % 4], day: Number(d) })) })))
       .then((started) => {
+        if (!started) return;
         if (gone) return started.stop();
         road.current = started;
+        (window as any).road = started; // for scripts/shoot-road.mjs
         setStage("ready");
-        setFacts((old) => ({ ...old, "drawn by": started.drawnBy, "ready in": `${Math.round(started.readyMs)} ms` }));
+        setFacts((old) => ({ ...old, "ready in": `${Math.round(started.readyMs)} ms` }));
       })
       .catch((e) => {
         console.error(e);
@@ -36,7 +38,7 @@ export default function LabRoad() {
         setFacts((old) => ({ ...old, problem: String(e) }));
       });
     return () => { gone = true; road.current?.stop(); road.current = null; };
-  }, [engine]);
+  }, []);
 
   function go(next: number, kindle: boolean) {
     setDay(next);
@@ -47,12 +49,12 @@ export default function LabRoad() {
     if (!road.current) return;
     setStage("measuring");
     const m = await road.current.measure(10);
-    const { calls, triangles, pixels } = road.current?.info() ?? {};
+    const { calls, triangles, pixels, level } = road.current?.info() ?? {};
     setStage("ready");
     setResult({ fps: m.fps.toFixed(0), slow: m.slowest.toFixed(0) });
     setFacts((old) => ({
       ...old, "frames a second": m.fps.toFixed(1), "slowest 5%": m.slowest.toFixed(1), "longest frame": `${m.worstMs.toFixed(0)} ms`,
-      "draw calls": calls, triangles, pixels,
+      "draw calls": calls, triangles, pixels, level,
     }));
   }
 
@@ -80,16 +82,6 @@ export default function LabRoad() {
         <details>
           <summary>{t.road.measure}</summary>
           <div className="stack">
-            <fieldset className="choice" disabled={stage === "measuring"}>
-              <legend>{t.road.engine}</legend>
-              {(["classic", "modern"] as const).map((e) => (
-                <label key={e}>
-                  {/* A canvas cannot change engine, so the page starts again. */}
-                  <input type="radio" name="engine" checked={engine === e} onChange={() => { location.search = `?engine=${e}&day=${day}`; }} />
-                  <span>{t.road[e]}</span>
-                </label>
-              ))}
-            </fieldset>
             <button type="button" className="button quiet" disabled={busy} onClick={measure}>{t.road.start}</button>
             <Report facts={facts} />
           </div>

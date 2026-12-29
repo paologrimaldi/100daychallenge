@@ -1,2 +1,5 @@
 stone.jpg and blocks.jpg are adapted from "Grey Plaster 02" and "Large Sandstone Blocks 01" by Poly Haven (https://polyhaven.com), released under CC0.
 The .bin models are made by scripts/bake-models.ts in this repository.
+plants.webp, rocks.webp, rocks.bin, ground.webp, paving.webp and sand.webp are made by scripts/bake-plants.mjs from these CC0 assets by Poly Haven:
+island_tree_01, island_tree_02, jacaranda_tree, tree_small_02, searsia_lucida, searsia_burchellii, wild_rooibos_bush, grass_medium_01, flower_heliophila, rock_moss_set_01, coast_sand_rocks_02, concrete_rock_path, coast_sand_01.
+The cypress is grown by the same script. The pictures in still/ and the glimpse files are photographs of the finished road, taken by scripts/shoot-road.mjs.

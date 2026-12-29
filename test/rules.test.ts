@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayAt, isDay, isZone, mayLog, momentOf, numberOf, standing } from "../app/days/rules.ts";
+import { addDays, cameBackAtOnce, dayAt, isDay, isZone, mayLog, momentOf, numberOf, standing } from "../app/days/rules.ts";
 
 const GT = "America/Guatemala"; // UTC-6 all year
 const MADRID = "Europe/Madrid";
@@ -156,5 +156,19 @@ describe("arriving", () => {
 
   it("counts a date once, however often it is sent", () => {
     expect(standing([MON, MON, MON], [], gt("2027-01-04 20:00"), [GT])).toMatchObject({ total: 1, current: { days: [MON] } });
+  });
+});
+
+describe("starting again at once", () => {
+  const marks = (logged: string[], missed: string[] = []) => {
+    const { attempts } = standing(logged, missed, Date.parse("2027-01-20T18:00:00Z"), ["America/Guatemala"]);
+    return attempts.map((a) => cameBackAtOnce(a, attempts));
+  };
+  it("earns its mark on the first day after two empty ones, and not a day later", () => {
+    expect(marks(["2027-01-01", "2027-01-04"])).toEqual([false, true]);
+    expect(marks(["2027-01-01", "2027-01-05"])).toEqual([false, false]);
+  });
+  it("also counts after someone says they did not do a day", () => {
+    expect(marks(["2027-01-01", "2027-01-03"], ["2027-01-02"])).toEqual([false, true]);
   });
 });

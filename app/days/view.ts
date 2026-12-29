@@ -39,3 +39,7 @@ export function flames(s: Standing): number {
   const last = run.days[run.days.length - 1];
   return Math.min(100, Math.round((Date.parse(last) - Date.parse(run.first)) / 86_400_000) + 1);
 }
+
+/** Days walked in each try before this one. Their ruins stay beside the road. */
+export const pastOf = (s: Standing): number[] =>
+  s.attempts.filter((a) => a !== s.current && !(s.complete && a === s.attempts[s.attempts.length - 1])).map((a) => a.days.length);

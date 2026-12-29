@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { redirect, useRevalidator, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
-import { newCheers, roadOf, zonesOf } from "../../workers/data.ts";
+import { followedRoads, newCheers, roadOf, zonesOf } from "../../workers/data.ts";
 import { callersOf, circlesOf, gatesOf, journalsOf, moodsOf, oathOf, witnessesOf } from "../../workers/gates.ts";
 import { requestContext } from "../context.ts";
 import { post, zoneHere } from "../days/here.ts";
 import { keepPages, sendWaiting } from "../days/outbox.ts";
-import { daysBetween, numberOf } from "../days/rules.ts";
-import { flames, show, standingOf, useOwnRoad } from "../days/view.ts";
+import { cameBackAtOnce, daysBetween, numberOf } from "../days/rules.ts";
+import { flames, pastOf, show, standingOf, useOwnRoad } from "../days/view.ts";
 import { useWords } from "../i18n/index.ts";
 import { LanguageSwitch } from "../lab/ui.tsx";
 import { DaysGrid } from "../parts/days-grid.tsx";
@@ -28,16 +28,17 @@ export async function loader({ context }: Route.LoaderArgs) {
   const cheers = (await newCheers(env.DB, road.journey.id, now)).map((c) => ({ ...c, number: numberOf(c.date, attempts)?.number ?? null }));
   const id = road.journey.id;
   const [open] = road.standing.open;
-  const [journals, moods, witnesses, circles, callers] = await Promise.all([
-    journalsOf(env.DB, id), moodsOf(env.DB, road, true), witnessesOf(env.DB, id), circlesOf(env.DB, me), open ? callersOf(env.DB, id, open) : [],
+  const [journals, moods, witnesses, circles, callers, followed] = await Promise.all([
+    journalsOf(env.DB, id), moodsOf(env.DB, road, true), witnessesOf(env.DB, id), circlesOf(env.DB, me), open ? callersOf(env.DB, id, open) : [], followedRoads(env.DB, me, now),
   ]);
   const gates = gatesOf(attempts).map((g) => {
     const j = journals.find((one) => one.first === g.first && one.stage === g.stage);
     return { stage: g.stage, first: g.first, date: g.date, attempt: g.attempt, mood: j?.mood ?? null, told: !!j && !!(j.words || j.voice || j.mood), shared: !!j?.shared };
   });
+  const friends = followed.map((r) => ({ name: r.person.name, day: flames(r.standing) })).filter((f) => f.day > 0);
   const oath = oathOf(road);
   return {
-    road: seen, cheers, moods, gates, callers: [...new Set(callers)], letterOpen: !!oath.letter,
+    road: seen, cheers, friends, moods, gates, callers: [...new Set(callers)], letterOpen: !!oath.letter,
     steps: { oath: !!(oath.reason || oath.moment || oath.minimum), witness: witnesses.length > 0, reminder: !!road.person.remind_at, circle: circles.length > 0 },
   };
 }
@@ -65,7 +66,7 @@ function Welcome() {
   );
 }
 
-function MyRoad({ road, cheers, gates, callers, letterOpen, steps }: NonNullable<Route.ComponentProps["loaderData"]>) {
+function MyRoad({ road, cheers, friends, moods, gates, callers, letterOpen, steps }: NonNullable<Route.ComponentProps["loaderData"]>) {
   const { t, lang } = useWords();
   const [params] = useSearchParams();
   const lit = params.get("lit");
@@ -102,6 +103,7 @@ function MyRoad({ road, cheers, gates, callers, letterOpen, steps }: NonNullable
   const words = fresh ? t.days.resetText(s.total, best)
     : openNumber ? t.days.open(openNumber)
     : !s.total ? t.days.before
+    : justLit === 1 && s.current && cameBackAtOnce(s.current, s.attempts) ? t.days.cameBackText
     : s.todayDone && !s.complete ? t.days.doneToday
     : road.habit;
 
@@ -114,7 +116,7 @@ function MyRoad({ road, cheers, gates, callers, letterOpen, steps }: NonNullable
     <>
       <main>
         <section className="hero">
-          <RoadView day={day} kindle={!!justLit && justLit === day} />
+          <RoadView day={day} kindle={!!justLit && justLit === day} past={pastOf(s)} moods={moods} friends={friends} />
           <div className="hero-top"><Tabs here="home" /></div>
           <div className="hero-words">
             <h1>{title}</h1>
