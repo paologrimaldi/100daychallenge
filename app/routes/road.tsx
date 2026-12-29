@@ -11,6 +11,7 @@ import { LanguageSwitch } from "../lab/ui.tsx";
 import { DaysGrid } from "../parts/days-grid.tsx";
 import { BackBar } from "../parts/nav.tsx";
 import { RoadView } from "../parts/road-view.tsx";
+import { Wordmark } from "../parts/wordmark.tsx";
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const { env, me } = context.get(requestContext);
@@ -53,7 +54,7 @@ export default function FriendRoad({ loaderData }: Route.ComponentProps) {
     <main>
       <section className="hero">
         <RoadView day={day} />
-        <div className="hero-top">{member ? <BackBar to={mine ? "/" : "/friends"} /> : <nav className="bar"><a href="/">{t.name}</a><LanguageSwitch /></nav>}</div>
+        <div className="hero-top">{member ? <BackBar to={mine ? "/" : "/friends"} /> : <nav className="bar"><a href="/"><Wordmark /></a><LanguageSwitch /></nav>}</div>
         <div className="hero-words">
           <h1>{t.friend.title(road.name)}</h1>
           <p>{road.habit}</p>

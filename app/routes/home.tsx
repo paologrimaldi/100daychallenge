@@ -12,6 +12,7 @@ import { LanguageSwitch } from "../lab/ui.tsx";
 import { DaysGrid } from "../parts/days-grid.tsx";
 import { Tabs } from "../parts/nav.tsx";
 import { RoadView } from "../parts/road-view.tsx";
+import { Wordmark } from "../parts/wordmark.tsx";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { env, me } = context.get(requestContext);
@@ -34,10 +35,13 @@ function Welcome() {
   return (
     <main className="hero">
       <RoadView day={34} />
-      <div className="hero-top"><nav className="bar"><span>{t.name}</span><LanguageSwitch /></nav></div>
+      <div className="hero-top welcome">
+        <nav className="bar end"><LanguageSwitch /></nav>
+        <Wordmark as="h1" />
+      </div>
       <div className="hero-words">
-        <h1>{t.home.line}</h1>
-        <p>{t.home.how}</p>
+        <p className="promise">{t.home.line}</p>
+        <p className="how">{t.home.how}</p>
         <a className="button" href="/start">{t.home.start}</a>
         <a className="plain" href="/in">{t.home.haveAccount}</a>
       </div>
