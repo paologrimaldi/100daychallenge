@@ -144,7 +144,7 @@ function MyRoad({ road, cheers, friends, moods, gates, callers, letterOpen, step
                 <ul className="cheers">
                   {cheers.map((c) => (
                     <li key={c.id}>
-                      <a href={`/r/${road.slug}/${c.date}`}><strong>{c.name}</strong>{c.number && <span className="soft"> · {t.days.day(c.number)}</span>}<br />{c.words || t.voice.note}</a>
+                      <a href={`/r/${road.slug}/${c.date}`}><span><strong>{c.name}</strong>{c.number && <span className="soft"> · {t.days.day(c.number)}</span>}<br />{c.words || t.voice.note}</span></a>
                     </li>
                   ))}
                 </ul>

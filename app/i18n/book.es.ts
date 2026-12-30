@@ -75,6 +75,11 @@ export const bookEs: BookWords = {
   about: (date, pages, mb) => `${date}, ${pages} páginas, ${mb} MB`,
   download: "Descargar",
   downloadOf: (n) => `Descargar la versión ${n}`,
+  thanks: {
+    title: "¿Te gustó? ¿Te fue útil?",
+    text: "Este proyecto es gratuito. Si te ayudó, dona la cantidad que quieras para mantener encendidos los servidores de Cloudflare.",
+    give: "Invítame un café",
+  },
   others: "Tus otros caminos",
   ready: { title: "Tu libro está listo", body: "Cien días, listos para imprimir." },
   mail: { subject: "Tu libro de los 100 días está listo", body: (link) => `Tu libro está listo para descargar e imprimir. Ábrelo aquí:\n\n${link}` },

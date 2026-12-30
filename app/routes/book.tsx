@@ -138,6 +138,15 @@ export default function Book({ loaderData: d }: Route.ComponentProps) {
         <p role="alert">{problem || (d.failed && !d.making && !busy ? t.failed : "")}</p>
       </section>
 
+      <section className="stack thanks">
+        <h2>{t.thanks.title}</h2>
+        <p>{t.thanks.text}</p>
+        <a className="button" href="https://buymeacoffee.com/paologrimaldi" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5" /></svg>
+          {t.thanks.give}
+        </a>
+      </section>
+
       {d.others.length > 0 && (
         <section className="stack">
           <h2>{t.others}</h2>

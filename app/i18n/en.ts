@@ -223,7 +223,7 @@ export const en = {
   },
   reminders: {
     install: "Put the app on the Home Screen first",
-    installSteps: "In Safari, tap Share, then “Add to Home Screen”. Open it from the new icon and come back to this page.",
+    installSteps: "Tap Share, then “Add to Home Screen”. Open it from the new icon and come back to this page.",
     allow: "Allow reminders",
     denied: "Notifications are blocked for this site. Allow them in the phone’s settings, then reload.",
     unsupported: "This browser cannot receive reminders.",

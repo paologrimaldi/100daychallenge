@@ -224,7 +224,7 @@ export const es: Words = {
   },
   reminders: {
     install: "Primero pon la app en la pantalla de inicio",
-    installSteps: "En Safari, toca Compartir y luego “Agregar a inicio”. Ábrela desde el nuevo ícono y vuelve a esta página.",
+    installSteps: "Toca Compartir y luego “Agregar a Inicio”. Ábrela desde el nuevo ícono y vuelve a esta página.",
     allow: "Permitir recordatorios",
     denied: "Las notificaciones están bloqueadas para este sitio. Permítelas en los ajustes del teléfono y recarga.",
     unsupported: "Este navegador no puede recibir recordatorios.",

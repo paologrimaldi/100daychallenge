@@ -51,7 +51,7 @@ export default function WitnessPage({ loaderData: d }: Route.ComponentProps) {
         <h1>{t.witness.pageTitle(d.name)}</h1>
         <p className="pledge">{t.oath.promise(d.habit)}</p>
         {facts.length > 0 && <dl className="facts">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>}
-        <a className="plain start" href={`/r/${d.slug}`}>{t.witness.road(d.name)}</a>
+        <a className="button quiet" href={`/r/${d.slug}`}>{t.witness.road(d.name)}</a>
       </section>
       <form className="stack roomy" onSubmit={sign}>
         <header className="stack"><h2>{t.witness.sign}</h2><p className="soft">{t.witness.signHint}</p></header>

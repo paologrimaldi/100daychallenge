@@ -41,8 +41,7 @@ h3 .mood-icon { width: 1.75rem; height: 1.25rem; vertical-align: -.2em; }
 .facts dd { margin: 0; font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere; }
 .field input.signature { min-height: 3.5rem; font: 400 1.5rem/1.2 var(--title); }
 .letter { padding: 1.5rem; border-radius: 1rem; background: var(--marble); color: var(--ember); }
-.envelope { display: grid; justify-items: center; gap: .75rem; padding-block: .75rem; text-align: center; }
-a.envelope { text-decoration: none; }
+.envelope { display: grid; justify-items: center; gap: .75rem; padding: 1.25rem; text-align: center; }
 a.envelope strong { text-decoration: underline; text-underline-offset: .2em; }
 .envelope svg { width: 9rem; fill: none; stroke: var(--mist); stroke-width: 2.5; stroke-linejoin: round; }
 .envelope circle { fill: var(--flame); stroke: none; }
@@ -50,15 +49,15 @@ a.envelope strong { text-decoration: underline; text-underline-offset: .2em; }
 .lines, .steps, .chain { list-style: none; margin: 0; padding: 0; display: grid; }
 .lines li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding-block: .85rem; }
 .lines li > span { flex: 1 1 100%; overflow-wrap: anywhere; }
-.lines li + li, .steps li + li { border-top: 1px solid var(--ridge); }
+.lines li + li { border-top: 1px solid var(--ridge); }
+.steps { gap: .6rem; }
 .lines li[data-risk] > span > span:last-child { font-weight: 700; }
-.steps a { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1rem; align-items: center; padding-block: .85rem; text-decoration: none; }
+.steps a { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: .9rem; align-items: center; padding: .85rem; }
 .steps a > svg:not(.mood-icon) { width: 1.3rem; height: 2rem; justify-self: center; }
-.steps a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .cheers .said { display: grid; gap: .4rem; flex: 1; min-width: 0; }
 .lines .plain { padding-left: 0; padding-right: .75rem; }
 .call { display: grid; justify-items: start; }
-.people .call { padding-bottom: .9rem; }
+.people .call { padding-top: .5rem; }
 
 .campfire { display: block; width: 100%; max-width: 26rem; margin-inline: auto; }
 .campfire .post { fill: var(--ridge); }
@@ -73,6 +72,11 @@ a.envelope strong { text-decoration: underline; text-underline-offset: .2em; }
 .chain svg { width: 1.2rem; justify-self: center; }
 .chain .you svg { width: 2rem; }
 .chain .you strong { font: 400 1.375rem/1.2 var(--title); }
+
+/* A request, not an action of the app, so its button stays quiet. */
+.thanks { padding: 1.25rem; border-radius: 1rem; background: var(--marble); color: var(--ember); justify-items: start; }
+.thanks .button { gap: .6rem; background: var(--night); color: var(--marble); box-shadow: none; }
+.thanks svg { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .guide { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1.25rem; align-items: center; }
 .guide ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .75rem; }
