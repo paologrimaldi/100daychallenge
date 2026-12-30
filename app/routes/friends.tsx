@@ -69,7 +69,7 @@ export default function Friends({ loaderData }: Route.ComponentProps) {
       <section className="stack">
         <h2>{t.relay.title}</h2>
         <p>{torches ? t.relay.count(torches) : t.relay.intro}</p>
-        <a className="plain start" href="/relay">{t.relay.see}</a>
+        <a className="button quiet" href="/relay">{t.relay.see}</a>
       </section>
     </main>
   );

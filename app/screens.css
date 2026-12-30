@@ -41,11 +41,11 @@ main.page.roomy { gap: 2.25rem; }
 .tabs a { display: grid; place-items: center; min-height: 3rem; padding-inline: .9rem; border-radius: 1.5rem; color: var(--marble); text-decoration: none; }
 .tabs a[aria-current] { background: color-mix(in srgb, var(--night) 60%, transparent); box-shadow: inset 0 0 0 1.5px var(--ridge); }
 
-.plain { display: inline-grid; place-items: center; min-height: 3rem; padding: 0 .5rem; border: 0; background: none; color: var(--mist); font: inherit; text-align: center; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
-.plain:hover { color: var(--marble); }
-.bar .plain { text-decoration: none; padding-left: 0; }
+.plain { display: inline-grid; place-items: center; min-height: 3rem; padding: 0 .5rem; border: 0; background: none; color: var(--marble); font: inherit; text-align: center; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.plain:hover { text-decoration-thickness: 2px; }
+.bar .plain { padding-left: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
-.chips button { min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 1.375rem; background: var(--hill); color: var(--marble); font: inherit; cursor: pointer; }
+.chips button { min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 1.375rem; background: var(--hill); box-shadow: inset 0 0 0 1.5px var(--ridge); color: var(--marble); font: inherit; cursor: pointer; }
 .chips button[aria-pressed="true"] { background: var(--marble); color: var(--ember); }
 
 .field input:is([type="email"], [type="time"]), .field textarea {
@@ -74,11 +74,12 @@ main.page.roomy { gap: 2.25rem; }
 .day-flame svg { width: 4rem; }
 .line { font-size: 1.375rem; line-height: 1.35; overflow-wrap: anywhere; }
 
-.cheers, .people { list-style: none; margin: 0; padding: 0; display: grid; }
+.cheers, .people { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
 .cheers li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: .75rem; overflow-wrap: anywhere; }
-.cheers li + li, .people li + li { border-top: 1px solid var(--ridge); }
-.cheers a { flex: 1; text-decoration: none; }
-.people a { display: grid; grid-template-columns: 4rem 1fr; gap: 1rem; align-items: center; padding-block: .9rem; text-decoration: none; }
+.cheers li + li:not(:has(> a:not(.button))) { border-top: 1px solid var(--ridge); }
+.cheers li:has(> a:not(.button)) { padding: 0; }
+.cheers li > a:not(.button) { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: .9rem; align-items: center; padding: .85rem 1rem; }
+.people li > a { display: grid; grid-template-columns: 4rem 1fr auto; gap: .9rem; align-items: center; padding: .85rem; }
 .people img, .no-face { width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover; background: var(--hill); }
 .no-face { display: grid; place-items: center; }
 .no-face svg { width: 1.6rem; }

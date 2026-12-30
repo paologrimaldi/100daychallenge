@@ -74,6 +74,11 @@ export const bookEn = {
   about: (date: string, pages: number, mb: string) => `${date}, ${pages} pages, ${mb} MB`,
   download: "Download",
   downloadOf: (n: number) => `Download version ${n}`,
+  thanks: {
+    title: "Did you like it? Was it useful to you?",
+    text: "This project is free. If it helped you, please donate any amount to keep the Cloudflare servers going.",
+    give: "Buy me a coffee",
+  },
   others: "Your other roads",
   ready: { title: "Your book is ready", body: "One hundred days, ready to print." },
   mail: { subject: "Your 100 day book is ready", body: (link: string) => `Your book is ready to download and print. Open it here:\n\n${link}` },

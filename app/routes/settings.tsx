@@ -48,7 +48,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
       <InstallGuide always />
       <Reminder time={loaderData.time} />
       <LateMail on={loaderData.mail} />
-      <section className="stack"><h2>{t.oath.title}</h2><a className="plain start" href="/oath">{t.oath.link}</a></section>
+      <section className="stack"><h2>{t.oath.title}</h2><a className="button quiet" href="/oath">{t.oath.link}</a></section>
       <section className="stack">
         <h2>{t.settings.linkTitle}</h2>
         <p className="soft">{t.settings.linkText}</p>
